@@ -31,23 +31,30 @@ export default function ApplicationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [followUps, setFollowUps] = useState<Record<string, string>>({});
+  const [due, setDue] = useState('');
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await getApplications();
+      const data = await getApplications(due);
       setItems(data.applications);
       setStatuses(data.statuses);
       setNotes(
         Object.fromEntries(data.applications.map(item => [item.job_id, item.note]))
+      );
+      setFollowUps(
+        Object.fromEntries(data.applications.map(item => [item.job_id, item.follow_up_at ?? '']))
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : '加载失败');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [due]);
 
   useEffect(() => {
     load();
@@ -55,7 +62,7 @@ export default function ApplicationsPage() {
 
   const changeStatus = async (jobId: string, status: string) => {
     try {
-      await setApplicationStatus(jobId, status, notes[jobId] ?? '');
+      await setApplicationStatus(jobId, status, notes[jobId] ?? '', followUps[jobId] || null);
       setItems(prev => prev.map(item => (item.job_id === jobId ? { ...item, status } : item)));
     } catch (e) {
       setError(e instanceof Error ? e.message : '更新失败');
@@ -66,9 +73,22 @@ export default function ApplicationsPage() {
     const item = items.find(i => i.job_id === jobId);
     if (!item) return;
     try {
-      await setApplicationStatus(jobId, item.status, notes[jobId] ?? '');
+      await setApplicationStatus(jobId, item.status, notes[jobId] ?? '', followUps[jobId] || null);
     } catch (e) {
       setError(e instanceof Error ? e.message : '备注保存失败');
+    }
+  };
+
+  const saveFollowUp = async (jobId: string, value: string) => {
+    const item = items.find(i => i.job_id === jobId);
+    if (!item) return;
+    try {
+      await setApplicationStatus(jobId, item.status, notes[jobId] ?? '', value || null);
+      setItems(prev => prev.map(current => (
+        current.job_id === jobId ? { ...current, follow_up_at: value || null } : current
+      )));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '跟进日期保存失败');
     }
   };
 
@@ -87,6 +107,16 @@ export default function ApplicationsPage() {
         <KanbanSquare className="w-6 h-6 text-blue-600" />
         <h1 className="text-2xl font-semibold text-gray-900">投递看板</h1>
         <span className="text-sm text-gray-500">{items.length} 个在跟踪的岗位</span>
+        <select
+          aria-label="按跟进日期筛选"
+          value={due}
+          onChange={e => setDue(e.target.value)}
+          className="ml-auto rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700"
+        >
+          <option value="">全部跟进日期</option>
+          <option value="overdue">已逾期</option>
+          <option value="today">今天到期</option>
+        </select>
       </div>
 
       {error && (
@@ -111,6 +141,7 @@ export default function ApplicationsPage() {
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">公司</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">状态</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">备注</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">下次跟进</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">更新于</th>
                 <th className="px-4 py-3" />
               </tr>
@@ -139,6 +170,26 @@ export default function ApplicationsPage() {
                       placeholder="随手记一句…"
                       className="w-full text-sm bg-transparent border-b border-transparent hover:border-gray-200 focus:border-blue-400 outline-none py-1"
                     />
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="date"
+                        aria-label={`下次跟进 ${item.job_title || item.job_id}`}
+                        value={followUps[item.job_id] ?? ''}
+                        onChange={e => {
+                          const value = e.target.value;
+                          setFollowUps(prev => ({ ...prev, [item.job_id]: value }));
+                          saveFollowUp(item.job_id, value);
+                        }}
+                        className="text-sm text-gray-600 bg-transparent border-b border-transparent hover:border-gray-200 focus:border-blue-400 outline-none py-1"
+                      />
+                      {item.follow_up_at && item.follow_up_at <= today && (
+                        <span className={`whitespace-nowrap text-xs ${item.follow_up_at < today ? 'text-red-600' : 'text-amber-600'}`}>
+                          {item.follow_up_at < today ? '已逾期' : '今天'}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-4 py-3 text-xs text-gray-400">{item.updated_at?.slice(0, 10)}</td>
                   <td className="px-4 py-3 text-right">

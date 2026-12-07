@@ -1,4 +1,7 @@
 import json
+import sqlite3
+from datetime import date
+
 import pytest
 
 import findjobs.storage as storage
@@ -85,3 +88,102 @@ def test_delete_roundtrip(client, tmp_path):
     assert resp.get_json()["removed"] is True
     resp = client.delete("/api/applications/j1")
     assert resp.get_json()["removed"] is False
+
+
+def test_legacy_schema_migrates_without_losing_application(db_path):
+    with sqlite3.connect(db_path) as conn:
+        conn.execute(
+            "CREATE TABLE applications ("
+            "job_id TEXT PRIMARY KEY, status TEXT NOT NULL, "
+            "note TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)"
+        )
+        conn.execute(
+            "INSERT INTO applications VALUES (?, ?, ?, ?)",
+            ("legacy", "applied", "keep me", "2026-12-01T00:00:00+00:00"),
+        )
+
+    storage.init_db(db_path)
+
+    items = storage.load_applications(db_path)
+    assert len(items) == 1
+    assert items[0]["job_id"] == "legacy"
+    assert items[0]["note"] == "keep me"
+    assert items[0]["follow_up_at"] is None
+
+
+def test_follow_up_roundtrip_preserves_old_clients_and_clears_explicitly(client):
+    resp = client.put(
+        "/api/applications/j1",
+        json={"status": "applied", "note": "HR", "follow_up_at": "2026-12-10"},
+    )
+    assert resp.status_code == 200
+
+    resp = client.put("/api/applications/j1", json={"status": "replied", "note": "called"})
+    assert resp.status_code == 200
+    item = client.get("/api/applications").get_json()["applications"][0]
+    assert item["follow_up_at"] == "2026-12-10"
+
+    resp = client.put(
+        "/api/applications/j1",
+        json={"status": "replied", "note": "called", "follow_up_at": None},
+    )
+    assert resp.status_code == 200
+    item = client.get("/api/applications").get_json()["applications"][0]
+    assert item["follow_up_at"] is None
+
+
+@pytest.mark.parametrize("invalid", ["2026-02-30", "12-08-2026", "2026-12-08T10:00:00Z"])
+def test_invalid_follow_up_date_does_not_overwrite_existing(client, invalid):
+    client.put(
+        "/api/applications/j1",
+        json={"status": "applied", "note": "keep", "follow_up_at": "2026-12-10"},
+    )
+
+    resp = client.put(
+        "/api/applications/j1",
+        json={"status": "applied", "note": "changed", "follow_up_at": invalid},
+    )
+
+    assert resp.status_code == 400
+    item = client.get("/api/applications").get_json()["applications"][0]
+    assert item["follow_up_at"] == "2026-12-10"
+    assert item["note"] == "keep"
+
+
+def test_due_filters_use_validated_calendar_dates(db_path):
+    for job_id, follow_up_at in (
+        ("overdue", "2026-12-07"),
+        ("today", "2026-12-08"),
+        ("future", "2026-12-09"),
+        ("unscheduled", None),
+    ):
+        storage.set_application_status(db_path, job_id, "applied", follow_up_at=follow_up_at)
+
+    overdue = storage.load_applications(db_path, due="overdue", today="2026-12-08")
+    today = storage.load_applications(db_path, due="today", today="2026-12-08")
+
+    assert [item["job_id"] for item in overdue] == ["overdue"]
+    assert [item["job_id"] for item in today] == ["today"]
+    with pytest.raises(ValueError, match="unknown due filter"):
+        storage.load_applications(db_path, due="next-week", today="2026-12-08")
+
+
+def test_api_due_today_filter_and_invalid_filter(client):
+    today = date.today().isoformat()
+    client.put(
+        "/api/applications/today",
+        json={"status": "applied", "follow_up_at": today},
+    )
+    client.put(
+        "/api/applications/later",
+        json={"status": "applied", "follow_up_at": "2999-01-01"},
+    )
+    client.put("/api/applications/unscheduled", json={"status": "applied"})
+
+    resp = client.get("/api/applications?due=today")
+    assert resp.status_code == 200
+    assert [item["job_id"] for item in resp.get_json()["applications"]] == ["today"]
+
+    resp = client.get("/api/applications?due=invalid")
+    assert resp.status_code == 400
+    assert resp.get_json()["success"] is False

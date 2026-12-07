@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 JOB_COLUMNS = [
@@ -66,7 +66,8 @@ CREATE TABLE IF NOT EXISTS applications (
     job_id TEXT PRIMARY KEY,
     status TEXT NOT NULL,
     note TEXT NOT NULL DEFAULT '',
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    follow_up_at TEXT
 )
 """
 
@@ -152,6 +153,11 @@ def init_db(db_path: str | Path) -> None:
     with _connect(db_path) as conn:
         conn.execute(_SCHEMA)
         conn.execute(_APPLICATIONS_SCHEMA)
+        application_columns = {
+            row[1] for row in conn.execute("PRAGMA table_info(applications)")
+        }
+        if "follow_up_at" not in application_columns:
+            conn.execute("ALTER TABLE applications ADD COLUMN follow_up_at TEXT")
         conn.execute(_RESUMES_SCHEMA)
         conn.execute(_INTERVIEW_SESSIONS_SCHEMA)
         conn.execute(_INTERVIEW_MESSAGES_SCHEMA)
@@ -242,30 +248,73 @@ def import_csv(db_path: str | Path, csv_path: str | Path) -> int:
     return upsert_jobs(db_path, rows)
 
 
+_FOLLOW_UP_UNSET = object()
+
+
+def _normalize_follow_up_at(value) -> str | None:
+    if value is None or value == "":
+        return None
+    if not isinstance(value, str):
+        raise ValueError("follow_up_at must be YYYY-MM-DD")
+    value = value.strip()
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        raise ValueError("follow_up_at must be YYYY-MM-DD") from None
+    if parsed.isoformat() != value:
+        raise ValueError("follow_up_at must be YYYY-MM-DD")
+    return value
+
+
 def set_application_status(
-    db_path: str | Path, job_id: str, status: str, note: str = ""
+    db_path: str | Path,
+    job_id: str,
+    status: str,
+    note: str = "",
+    follow_up_at=_FOLLOW_UP_UNSET,
 ) -> None:
     if status not in APPLICATION_STATUSES:
         raise ValueError(f"unknown application status: {status}")
     init_db(db_path)
     with _connect(db_path) as conn:
+        if follow_up_at is _FOLLOW_UP_UNSET:
+            row = conn.execute(
+                "SELECT follow_up_at FROM applications WHERE job_id = ?", (job_id,)
+            ).fetchone()
+            follow_up_at = row[0] if row else None
+        else:
+            follow_up_at = _normalize_follow_up_at(follow_up_at)
         conn.execute(
-            "INSERT OR REPLACE INTO applications (job_id, status, note, updated_at)"
-            " VALUES (?, ?, ?, ?)",
-            (job_id, status, note, datetime.now(timezone.utc).isoformat()),
+            "INSERT OR REPLACE INTO applications"
+            " (job_id, status, note, updated_at, follow_up_at)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (job_id, status, note, datetime.now(timezone.utc).isoformat(), follow_up_at),
         )
 
 
-def load_applications(db_path: str | Path) -> list[dict]:
-    """All tracked applications, newest update first."""
+def load_applications(
+    db_path: str | Path, *, due: str | None = None, today: str | None = None
+) -> list[dict]:
+    """All tracked applications, newest update first, optionally filtered by follow-up date."""
+    if due == "":
+        due = None
+    if due not in (None, "overdue", "today"):
+        raise ValueError(f"unknown due filter: {due}")
     if not Path(db_path).exists():
         return []
     init_db(db_path)
+    query = "SELECT job_id, status, note, updated_at, follow_up_at FROM applications"
+    params: list[str] = []
+    if due is not None:
+        today = today or date.today().isoformat()
+        if due == "overdue":
+            query += " WHERE follow_up_at IS NOT NULL AND follow_up_at < ?"
+        else:
+            query += " WHERE follow_up_at = ?"
+        params.append(today)
+    query += " ORDER BY updated_at DESC"
     with _connect(db_path) as conn:
-        rows = conn.execute(
-            "SELECT job_id, status, note, updated_at FROM applications"
-            " ORDER BY updated_at DESC"
-        ).fetchall()
+        rows = conn.execute(query, params).fetchall()
     return [dict(row) for row in rows]
 
 

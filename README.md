@@ -48,6 +48,7 @@ Four pieces wired into one flow: a crawler pulls postings from company career si
 - **Job crawler** — pulls postings from Tencent, NetEase, ByteDance, Amazon and more, via API or Selenium, with automatic cleaning and normalization.
 - **LLM analysis** — extracts education/major requirements, scores skill tags (1–5), and classifies each posting into a job taxonomy.
 - **Resume parsing & matching** — parses PDF/Word resumes, scores skills, and computes a case-insensitive job-resume match percentage.
+- **Application tracking**: keeps status and notes on a persistent board, with an optional `YYYY-MM-DD` follow-up date per job. The board flags overdue and today’s follow-ups and can filter either group; no external notification service is required.
 - **AI mock interview** — generates questions from any job description and runs a multi-turn interview with real-time feedback.
 - **Demo mode**: set `FINDJOBS_DEMO=1` to run the full app offline with seeded sample jobs, a bundled sample resume, and a deterministic stub LLM instead of a paid key.
 - **SQLite persistence** — analyzed postings are stored in a local `jobs.db`; existing CSV data is migrated automatically on first run, with CSV/JSON as fallback. Uploaded resumes and mock-interview transcripts live in the same database, so restarting the API server no longer wipes them.
@@ -193,8 +194,8 @@ Alibaba, Meituan and JD stay in the registry as Selenium adapters and want a loc
 | `/api/interview/<id>/message` | POST | Send an answer, get score + next question |
 | `/api/interview` | GET | List interview sessions |
 | `/api/interview/<id>` | GET | Session detail with messages |
-| `/api/applications` | GET | Application board: status per tracked job |
-| `/api/applications/<job_id>` | PUT | Set or update an application's status |
+| `/api/applications` | GET | Application board: status per tracked job; `?due=overdue` or `?due=today` filters by follow-up date |
+| `/api/applications/<job_id>` | PUT | Set or update an application's status, note, and optional `follow_up_at` (`YYYY-MM-DD`, or `null` to clear) |
 | `/api/applications/<job_id>` | DELETE | Remove a job from the board |
 
 ## Roadmap
