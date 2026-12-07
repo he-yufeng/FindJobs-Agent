@@ -3,6 +3,7 @@ export interface TrackedApplication {
   status: string;
   note: string;
   updated_at: string;
+  follow_up_at: string | null;
   job_title: string;
   company_name: string;
 }
@@ -26,14 +27,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
-export function getApplications(): Promise<ApplicationListResponse> {
-  return request<ApplicationListResponse>('/api/applications');
+export function getApplications(due = ''): Promise<ApplicationListResponse> {
+  const query = due ? `?due=${encodeURIComponent(due)}` : '';
+  return request<ApplicationListResponse>(`/api/applications${query}`);
 }
 
-export function setApplicationStatus(jobId: string, status: string, note: string): Promise<void> {
+export function setApplicationStatus(
+  jobId: string,
+  status: string,
+  note: string,
+  followUpAt?: string | null,
+): Promise<void> {
+  const payload: { status: string; note: string; follow_up_at?: string | null } = { status, note };
+  if (followUpAt !== undefined) payload.follow_up_at = followUpAt;
   return request<void>(`/api/applications/${encodeURIComponent(jobId)}`, {
     method: 'PUT',
-    body: JSON.stringify({ status, note }),
+    body: JSON.stringify(payload),
   });
 }
 

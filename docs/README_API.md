@@ -32,9 +32,15 @@ python -m findjobs.api_server
 | POST | `/api/interview/<session_id>/message` | 发送回答，按阶段返回评分与下一题 |
 | GET | `/api/interview` | 全部面试会话索引（按开始时间倒序，不含消息正文） |
 | GET | `/api/interview/<session_id>` | 单个会话的元数据与消息列表 |
-| GET | `/api/applications` | 投递看板：每个被跟踪岗位的当前状态 |
-| PUT | `/api/applications/<job_id>` | 标记或更新投递状态，请求体 `{"status": "...", "note": "..."}` |
+| GET | `/api/applications` | 投递看板：每个被跟踪岗位的当前状态；`?due=overdue` 只看已逾期岗位，`?due=today` 只看今天到期的岗位 |
+| PUT | `/api/applications/<job_id>` | 标记或更新投递状态，请求体 `{"status": "...", "note": "...", "follow_up_at": "YYYY-MM-DD"}`；`follow_up_at` 可省略或设为 `null` |
 | DELETE | `/api/applications/<job_id>` | 从看板移除一个岗位 |
+
+## 投递跟进日期
+
+`follow_up_at` 是可选的本地日历日期，严格使用 `YYYY-MM-DD`，不表示具体时间或时区。旧版 PUT 请求省略该字段时会保留原日期；传 `null` 或空字符串会清除。非法日期返回 400，且不覆盖原状态、备注或日期。`due=overdue` 按服务器当天之前的日期筛选，`due=today` 只保留服务器当天到期的岗位，其他筛选值同样返回 400。
+
+已有 `jobs.db` 在首次读取或写入投递看板时自动补上该列，原状态、备注和更新时间都保留，存量岗位的跟进日期为空。该功能只在看板内展示和筛选，不创建后台任务或发送外部通知。
 
 ## 面试阶段协议
 
