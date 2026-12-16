@@ -155,6 +155,13 @@ register_source(RemotiveSource(search="llm", category="software-dev", limit=100)
 # pipeline.step1_crawl_jobs(sources=[RemotiveSource(limit=100)])
 ```
 
+A fourth bundled source, **Greenhouse**, reads the public job board API behind Anthropic, Databricks, Scale AI, Figma, and Coinbase. One key-less call per board brings back every live opening with its full description, which is HTML-decoded to plain text before it reaches the analyzer. It stays off by default; enable it with `--greenhouse` or run it standalone:
+
+```bash
+findjobs --greenhouse --greenhouse-companies anthropic,databricks --greenhouse-max 200
+python -m findjobs.greenhouse_source -c anthropic,scaleai -m 100
+```
+
 Filter vocabularies are read from `/api/v1/jobs/facets` at runtime instead of being hardcoded.
 
 ### Job data sources
@@ -173,6 +180,7 @@ Last full verification 2026-10-13 (`python scripts/verify_crawlers_v2.py` reruns
 | Ctrip (携程) | Moka ATS (`app.mokahr.com`) | campus channel; adapter verified healthy, zero openings as of 2026-10 |
 | Remotive | `remotive.com/api/remote-jobs` | key-less remote-jobs API; full JD (HTML stripped to text) and apply links included |
 | Ashby board | `api.ashbyhq.com/posting-api/job-board/{company}` | key-less board API used by OpenAI, Perplexity, Notion, Linear, Ramp; one call returns every listed opening with the full plain-text JD. Opt in with `--ashby` (plus `--ashby-companies` to pick slugs), verified live 2026-10-22 |
+| Greenhouse board | `boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true` | key-less board API used by Anthropic, Databricks, Scale AI, Figma, Coinbase; one call returns every live opening with the full JD (HTML-escaped HTML decoded to text). Opt in with `--greenhouse` (plus `--greenhouse-companies` to pick board tokens), verified live 2026-12-16 |
 
 `data/latest_jobs.json` holds the latest snapshot: 1,180 postings across these four (refreshed 2026-09-24), committed so the pipeline has real data to chew on without a fresh crawl. `data/latest_enriched.jsonl` is the same set after LLM analysis (degree, major requirement, scored skill tags, job family), so the site and the matcher work out of the box with zero API spend.
 
