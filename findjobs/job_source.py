@@ -210,6 +210,35 @@ class AshbyJobSource:
         ).fetch()
 
 
+class GreenhouseJobSource:
+    """Greenhouse 招聘板源（Anthropic/Databricks/Scale AI 等海外公司，免 key），进程内调用。
+
+    与 Ashby 同为一板一调用的公开 posting API，补足海外 AI/科技公司。
+    """
+
+    name = "greenhouse"
+
+    def __init__(self, options: Optional[Dict[str, Any]] = None, root: Optional[Path] = None):
+        self.options = dict(options or {})
+        self.root = Path(root) if root else ROOT_DIR
+
+    def fetch(self) -> List[Dict[str, Any]]:
+        from findjobs.greenhouse_source import GreenhouseApiSource  # 延迟导入避开环
+
+        options = self.options
+        companies = options.get('companies')
+        if isinstance(companies, str):
+            companies = [c.strip() for c in companies.split(',') if c.strip()]
+        logger.info(
+            f"greenhouse 源: companies={','.join(companies) if companies else '默认集'} "
+            f"max={options.get('max_jobs') or 300}"
+        )
+        return GreenhouseApiSource(
+            companies=companies or None,
+            limit=options.get('max_jobs') or 300,
+        ).fetch()
+
+
 def job_key(job: Dict[str, Any]) -> str:
     """稳定身份键：`公司|job_id`（无 job_id 时 `公司|标题|地点`）。
 
@@ -239,8 +268,9 @@ def default_sources(
     remotive: Optional[Dict[str, Any]] = None,
     ashby: Optional[Dict[str, Any]] = None,
     root: Optional[Path] = None,
+    greenhouse: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
-    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby 时追加聚合源。"""
+    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby/greenhouse 时追加聚合源。"""
     sources: List[JobSource] = [CompanyCrawlerSource(companies, root=root)]
     if freehire:
         sources.append(FreehireApiSource(freehire, root=root))
@@ -248,6 +278,8 @@ def default_sources(
         sources.append(RemotiveApiSource(remotive, root=root))
     if ashby:
         sources.append(AshbyJobSource(ashby, root=root))
+    if greenhouse:
+        sources.append(GreenhouseJobSource(greenhouse, root=root))
     return sources
 
 
@@ -265,8 +297,10 @@ def all_sources(
     remotive: Optional[Dict[str, Any]] = None,
     ashby: Optional[Dict[str, Any]] = None,
     root: Optional[Path] = None,
+    greenhouse: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
     """默认注册表 + 用户注册的所有源。"""
     return default_sources(
-        companies=companies, freehire=freehire, remotive=remotive, ashby=ashby, root=root
+        companies=companies, freehire=freehire, remotive=remotive,
+        ashby=ashby, greenhouse=greenhouse, root=root
     ) + list(_registered)

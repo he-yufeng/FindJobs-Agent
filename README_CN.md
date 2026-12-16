@@ -155,6 +155,13 @@ register_source(RemotiveSource(search="llm", category="software-dev", limit=100)
 # pipeline.step1_crawl_jobs(sources=[RemotiveSource(limit=100)])
 ```
 
+第四个内置源 **Greenhouse** 走 Anthropic、Databricks、Scale AI、Figma、Coinbase 等海外公司使用的公开招聘板 API：免 key，一个公司一次调用返回全部在招岗位和完整 JD，HTML 内容先解码转纯文本再交给分析器。默认关闭，用 `--greenhouse` 打开，也可以单独跑：
+
+```bash
+findjobs --greenhouse --greenhouse-companies anthropic,databricks --greenhouse-max 200
+python -m findjobs.greenhouse_source -c anthropic,scaleai -m 100
+```
+
 筛选词表（技能 slug、国家码、枚举值）运行时从 `/api/v1/jobs/facets` 拉取，代码里不硬编码。
 
 ### 岗位数据来源
@@ -173,6 +180,7 @@ register_source(RemotiveSource(search="llm", category="software-dev", limit=100)
 | 携程 | Moka ATS（`app.mokahr.com`）| 校招频道；适配器实测健康，2026-10 当期 0 在招 |
 | Remotive | `remotive.com/api/remote-jobs` | 免 key 远程岗聚合，JD 全文（HTML 已转纯文本）和申请链接一次给齐 |
 | Ashby 招聘板 | `api.ashbyhq.com/posting-api/job-board/{company}` | OpenAI、Perplexity、Notion、Linear、Ramp 等海外公司在用的免 key 招聘板 API，一次调用返回全部在招岗位（含完整 JD 纯文本）。`--ashby` 开启，`--ashby-companies` 自选公司 slug，2026-10-22 实测在线 |
+| Greenhouse 招聘板 | `boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true` | Anthropic、Databricks、Scale AI、Figma、Coinbase 等公司在用的免 key 招聘板 API，一次调用返回全部在招岗位（含完整 JD，已解 HTML 转义并转纯文本）。`--greenhouse` 开启，`--greenhouse-companies` 自选板 token，2026-12-16 实测在线 |
 
 `data/latest_jobs.json` 是最近一次抓取的快照，共 1,180 条岗位（以上 4 家，2026-09-24 刷新），已提交进仓库，不重新爬也有真实数据可跑。`data/latest_enriched.jsonl` 是同一批岗位跑完 LLM 分析的结果（学历、专业要求、带评分的技能标签、岗位族分类），网站和匹配开箱即用，零 API 花费。
 
