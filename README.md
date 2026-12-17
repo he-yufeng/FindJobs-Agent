@@ -162,6 +162,13 @@ findjobs --greenhouse --greenhouse-companies anthropic,databricks --greenhouse-m
 python -m findjobs.greenhouse_source -c anthropic,scaleai -m 100
 ```
 
+A fifth bundled source, **Lever**, reads the public Postings API behind Palantir, Spotify, Shield AI, and other companies. Each key-less call returns the board's current openings with team, location, commitment, plain-text description, and apply URL. It is also off by default:
+
+```bash
+findjobs --lever --lever-companies palantir,spotify --lever-max 100
+python -m findjobs.lever_source -c palantir -m 50
+```
+
 Filter vocabularies are read from `/api/v1/jobs/facets` at runtime instead of being hardcoded.
 
 ### Job data sources
@@ -181,6 +188,7 @@ Last full verification 2026-10-13 (`python scripts/verify_crawlers_v2.py` reruns
 | Remotive | `remotive.com/api/remote-jobs` | key-less remote-jobs API; full JD (HTML stripped to text) and apply links included |
 | Ashby board | `api.ashbyhq.com/posting-api/job-board/{company}` | key-less board API used by OpenAI, Perplexity, Notion, Linear, Ramp; one call returns every listed opening with the full plain-text JD. Opt in with `--ashby` (plus `--ashby-companies` to pick slugs), verified live 2026-10-22 |
 | Greenhouse board | `boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true` | key-less board API used by Anthropic, Databricks, Scale AI, Figma, Coinbase; one call returns every live opening with the full JD (HTML-escaped HTML decoded to text). Opt in with `--greenhouse` (plus `--greenhouse-companies` to pick board tokens), verified live 2026-12-16 |
+| Lever board | `api.lever.co/v0/postings/{company}?mode=json` | key-less Postings API; each row includes title, team, location, commitment, plain-text JD and apply URL. Opt in with `--lever` (plus `--lever-companies` to pick company slugs); defaults to `palantir,spotify,shieldai`, verified live 2026-12-17 (Palantir has openings; the other two are valid empty boards) |
 
 `data/latest_jobs.json` holds the latest snapshot: 1,180 postings across these four (refreshed 2026-09-24), committed so the pipeline has real data to chew on without a fresh crawl. `data/latest_enriched.jsonl` is the same set after LLM analysis (degree, major requirement, scored skill tags, job family), so the site and the matcher work out of the box with zero API spend.
 
