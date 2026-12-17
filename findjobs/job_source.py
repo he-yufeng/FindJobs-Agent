@@ -239,6 +239,32 @@ class GreenhouseJobSource:
         ).fetch()
 
 
+class LeverJobSource:
+    """Lever 招聘板源（Palantir/Spotify/Shield AI 等，免 key），进程内调用。"""
+
+    name = "lever"
+
+    def __init__(self, options: Optional[Dict[str, Any]] = None, root: Optional[Path] = None):
+        self.options = dict(options or {})
+        self.root = Path(root) if root else ROOT_DIR
+
+    def fetch(self) -> List[Dict[str, Any]]:
+        from findjobs.lever_source import LeverApiSource
+
+        options = self.options
+        companies = options.get('companies')
+        if isinstance(companies, str):
+            companies = [c.strip() for c in companies.split(',') if c.strip()]
+        logger.info(
+            f"lever 源: companies={','.join(companies) if companies else '默认集'} "
+            f"max={options.get('max_jobs') or 300}"
+        )
+        return LeverApiSource(
+            companies=companies or None,
+            limit=options.get('max_jobs') or 300,
+        ).fetch()
+
+
 def job_key(job: Dict[str, Any]) -> str:
     """稳定身份键：`公司|job_id`（无 job_id 时 `公司|标题|地点`）。
 
@@ -269,8 +295,9 @@ def default_sources(
     ashby: Optional[Dict[str, Any]] = None,
     root: Optional[Path] = None,
     greenhouse: Optional[Dict[str, Any]] = None,
+    lever: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
-    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby/greenhouse 时追加聚合源。"""
+    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby/greenhouse/lever 时追加聚合源。"""
     sources: List[JobSource] = [CompanyCrawlerSource(companies, root=root)]
     if freehire:
         sources.append(FreehireApiSource(freehire, root=root))
@@ -280,6 +307,8 @@ def default_sources(
         sources.append(AshbyJobSource(ashby, root=root))
     if greenhouse:
         sources.append(GreenhouseJobSource(greenhouse, root=root))
+    if lever:
+        sources.append(LeverJobSource(lever, root=root))
     return sources
 
 
@@ -298,9 +327,10 @@ def all_sources(
     ashby: Optional[Dict[str, Any]] = None,
     root: Optional[Path] = None,
     greenhouse: Optional[Dict[str, Any]] = None,
+    lever: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
     """默认注册表 + 用户注册的所有源。"""
     return default_sources(
         companies=companies, freehire=freehire, remotive=remotive,
-        ashby=ashby, greenhouse=greenhouse, root=root
+        ashby=ashby, greenhouse=greenhouse, lever=lever, root=root
     ) + list(_registered)
