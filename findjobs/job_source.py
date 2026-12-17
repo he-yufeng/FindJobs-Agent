@@ -310,6 +310,25 @@ class MeituanJobSource:
         ).fetch()
 
 
+class ArbeitnowJobSource:
+    """Arbeitnow 公开岗位源（page 分页 JSON，免 key）。"""
+
+    name = 'arbeitnow'
+
+    def __init__(self, options: Optional[Dict[str, Any]] = None, root: Optional[Path] = None):
+        self.options = dict(options or {})
+        self.root = Path(root) if root else ROOT_DIR
+
+    def fetch(self) -> List[Dict[str, Any]]:
+        from findjobs.arbeitnow_source import ArbeitnowApiSource
+
+        options = self.options
+        logger.info(f"arbeitnow 源: max={options.get('max_jobs') or 300}")
+        return ArbeitnowApiSource(
+            limit=options.get('max_jobs') or 300,
+        ).fetch()
+
+
 def job_key(job: Dict[str, Any]) -> str:
     """稳定身份键：`公司|job_id`（无 job_id 时 `公司|标题|地点`）。
 
@@ -343,8 +362,9 @@ def default_sources(
     lever: Optional[Dict[str, Any]] = None,
     smartrecruiters: Optional[Dict[str, Any]] = None,
     meituan: Optional[Dict[str, Any]] = None,
+    arbeitnow: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
-    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan 时追加聚合源。"""
+    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan/arbeitnow 时追加聚合源。"""
     sources: List[JobSource] = [CompanyCrawlerSource(companies, root=root)]
     if freehire:
         sources.append(FreehireApiSource(freehire, root=root))
@@ -360,6 +380,8 @@ def default_sources(
         sources.append(SmartRecruitersJobSource(smartrecruiters, root=root))
     if meituan:
         sources.append(MeituanJobSource(meituan, root=root))
+    if arbeitnow:
+        sources.append(ArbeitnowJobSource(arbeitnow, root=root))
     return sources
 
 
@@ -381,10 +403,12 @@ def all_sources(
     lever: Optional[Dict[str, Any]] = None,
     smartrecruiters: Optional[Dict[str, Any]] = None,
     meituan: Optional[Dict[str, Any]] = None,
+    arbeitnow: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
     """默认注册表 + 用户注册的所有源。"""
     return default_sources(
         companies=companies, freehire=freehire, remotive=remotive,
         ashby=ashby, greenhouse=greenhouse, lever=lever,
-        smartrecruiters=smartrecruiters, meituan=meituan, root=root
+        smartrecruiters=smartrecruiters, meituan=meituan,
+        arbeitnow=arbeitnow, root=root
     ) + list(_registered)
