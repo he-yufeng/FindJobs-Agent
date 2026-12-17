@@ -176,6 +176,13 @@ findjobs --smartrecruiters --smartrecruiters-companies smartrecruiters --smartre
 python -m findjobs.smartrecruiters_source -c smartrecruiters -m 50
 ```
 
+A seventh bundled source, **Meituan (美团)**, reads the key-less public recruitment JSON API with nested `page` pagination (`pageNo` / `pageSize` / `totalPage`). Every row already carries duties, requirements, cities, job family and refresh time, so it needs neither detail hydration nor a local browser. It is off by default:
+
+```bash
+findjobs --meituan --meituan-max 100
+python -m findjobs.meituan_source -m 50
+```
+
 Filter vocabularies are read from `/api/v1/jobs/facets` at runtime instead of being hardcoded.
 
 ### Job data sources
@@ -197,12 +204,13 @@ Last full verification 2026-10-13 (`python scripts/verify_crawlers_v2.py` reruns
 | Greenhouse board | `boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true` | key-less board API used by Anthropic, Databricks, Scale AI, Figma, Coinbase; one call returns every live opening with the full JD (HTML-escaped HTML decoded to text). Opt in with `--greenhouse` (plus `--greenhouse-companies` to pick board tokens), verified live 2026-12-16 |
 | Lever board | `api.lever.co/v0/postings/{company}?mode=json` | key-less Postings API; each row includes title, team, location, commitment, plain-text JD and apply URL. Opt in with `--lever` (plus `--lever-companies` to pick company slugs); defaults to `palantir,spotify,shieldai`, verified live 2026-12-17 (Palantir has openings; the other two are valid empty boards) |
 | SmartRecruiters board | `api.smartrecruiters.com/v1/companies/{company}/postings` | key-less paginated Postings API plus per-job detail hydration; full JD, qualifications, released date, workplace type and apply URL. Opt in with `--smartrecruiters` (plus `--smartrecruiters-companies`); verified live 2026-12-17 with one real posting |
+| Meituan (美团) | `zhaopin.meituan.com/api/official/job/getJobList` | key-less public JSON API with nested `page` pagination; each row includes duties, requirements, cities and job family. Opt in with `--meituan` (plus `--meituan-max`), no browser required; verified live 2026-12-17 with 3,460 listed postings |
 
 `data/latest_jobs.json` holds the latest snapshot: 1,180 postings across these four (refreshed 2026-09-24), committed so the pipeline has real data to chew on without a fresh crawl. `data/latest_enriched.jsonl` is the same set after LLM analysis (degree, major requirement, scored skill tags, job family), so the site and the matcher work out of the box with zero API spend.
 
 Skill tags only mean "the model found a genuine match in the technical label library": planning/design/operations jobs are never force-labeled, so an empty tag list is a legitimate result that reads as "non-technical role", not missing data.
 
-Alibaba, Meituan and JD stay in the registry as Selenium adapters and want a local Chrome plus `webdriver-manager`. The other 2023-era adapters (Baidu, Kuaishou, Xiaomi, Bilibili, DiDi, Pinduoduo, Huawei, NIO, XPeng, Li Auto, OPPO, VIVO, SenseTime, MiHoYo, SHEIN, Shopee, KE, Yuanfudao, Zuoyebang, Zhilian, Lagou, Microsoft, Google) all failed the 2026-10-13 verification, mostly WAF gates or moved endpoints, and were removed from the registry; their code stays in git history as repair reference, and an issue asking for one moves it up the queue.
+Alibaba and JD stay in the registry as Selenium adapters and want a local Chrome plus `webdriver-manager`. The legacy `-c meituan` Selenium adapter also remains, while `--meituan` uses the public JSON source above without a browser. The other 2023-era adapters (Baidu, Kuaishou, Xiaomi, Bilibili, DiDi, Pinduoduo, Huawei, NIO, XPeng, Li Auto, OPPO, VIVO, SenseTime, MiHoYo, SHEIN, Shopee, KE, Yuanfudao, Zuoyebang, Zhilian, Lagou, Microsoft, Google) all failed the 2026-10-13 verification, mostly WAF gates or moved endpoints, and were removed from the registry; their code stays in git history as repair reference, and an issue asking for one moves it up the queue.
 
 ## API Endpoints
 

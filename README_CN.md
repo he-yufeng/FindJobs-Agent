@@ -162,6 +162,27 @@ findjobs --greenhouse --greenhouse-companies anthropic,databricks --greenhouse-m
 python -m findjobs.greenhouse_source -c anthropic,scaleai -m 100
 ```
 
+第五个内置源 **Lever** 读取 Palantir、Spotify、Shield AI 等公司使用的公开招聘板 API，一次调用返回全部在招岗位、团队、地点、雇佣类型、纯文本 JD 和申请链接；默认关闭：
+
+```bash
+findjobs --lever --lever-companies palantir,spotify --lever-max 100
+python -m findjobs.lever_source -c palantir -m 50
+```
+
+第六个内置源 **SmartRecruiters** 读取免 key 的公开 Postings API，按 `offset` / `limit` / `totalFound` 服务端分页，并通过每条岗位的 `ref` 补齐完整 JD、任职要求、发布日期、工作方式和申请链接；重复页会停止翻页，详情失败保留列表摘要；默认关闭：
+
+```bash
+findjobs --smartrecruiters --smartrecruiters-companies smartrecruiters --smartrecruiters-max 100
+python -m findjobs.smartrecruiters_source -c smartrecruiters -m 50
+```
+
+第七个内置源 **美团** 读取免 key 的公开招聘 JSON API，分页参数放在嵌套的 `page` 对象（`pageNo` / `pageSize` / `totalPage`）；每条岗位自带职责、任职要求、城市、岗位族和刷新时间，无需详情补齐，也无需本地浏览器；默认关闭：
+
+```bash
+findjobs --meituan --meituan-max 100
+python -m findjobs.meituan_source -m 50
+```
+
 筛选词表（技能 slug、国家码、枚举值）运行时从 `/api/v1/jobs/facets` 拉取，代码里不硬编码。
 
 ### 岗位数据来源
@@ -181,12 +202,15 @@ python -m findjobs.greenhouse_source -c anthropic,scaleai -m 100
 | Remotive | `remotive.com/api/remote-jobs` | 免 key 远程岗聚合，JD 全文（HTML 已转纯文本）和申请链接一次给齐 |
 | Ashby 招聘板 | `api.ashbyhq.com/posting-api/job-board/{company}` | OpenAI、Perplexity、Notion、Linear、Ramp 等海外公司在用的免 key 招聘板 API，一次调用返回全部在招岗位（含完整 JD 纯文本）。`--ashby` 开启，`--ashby-companies` 自选公司 slug，2026-10-22 实测在线 |
 | Greenhouse 招聘板 | `boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true` | Anthropic、Databricks、Scale AI、Figma、Coinbase 等公司在用的免 key 招聘板 API，一次调用返回全部在招岗位（含完整 JD，已解 HTML 转义并转纯文本）。`--greenhouse` 开启，`--greenhouse-companies` 自选板 token，2026-12-16 实测在线 |
+| Lever 招聘板 | `api.lever.co/v0/postings/{company}?mode=json` | 免 key Postings API；返回标题、团队、地点、雇佣类型、纯文本 JD 与申请链接。`--lever` 开启并配 `--lever-companies`，默认 `palantir,spotify,shieldai`，2026-12-17 实测在线 |
+| SmartRecruiters 招聘板 | `api.smartrecruiters.com/v1/companies/{company}/postings` | 免 key 分页 Postings API 加逐岗详情补齐，返回完整 JD、任职要求、发布日期、工作方式与申请链接。`--smartrecruiters` 开启并配 `--smartrecruiters-companies`，2026-12-17 实测在线 |
+| 美团 | `zhaopin.meituan.com/api/official/job/getJobList` | 免 key 公开招聘 JSON API，嵌套 `page` 分页；每条岗位含职责、任职要求、城市和岗位族。`--meituan` 开启并配 `--meituan-max`，无需浏览器，2026-12-17 实测在线（3,460 条在招） |
 
 `data/latest_jobs.json` 是最近一次抓取的快照，共 1,180 条岗位（以上 4 家，2026-09-24 刷新），已提交进仓库，不重新爬也有真实数据可跑。`data/latest_enriched.jsonl` 是同一批岗位跑完 LLM 分析的结果（学历、专业要求、带评分的技能标签、岗位族分类），网站和匹配开箱即用，零 API 花费。
 
 技能标签只代表"模型在纯技术标签库中找到了真实匹配"：策划/设计/运营类岗位没有强行凑标签，标签为空是合法结果，匹配与筛选时应把空标签当"非技术岗"信号而不是数据缺失。
 
-阿里、美团、京东以 Selenium 适配器留在注册表，需要本机 Chrome 和 `webdriver-manager`。其余 2023 年接口的适配器（百度、快手、小米、哔哩哔哩、滴滴、拼多多、华为、蔚来、小鹏、理想、OPPO、VIVO、商汤、米哈游、SHEIN、Shopee、贝壳、猿辅导、作业帮、智联、拉勾、Microsoft、Google）在 2026-10-13 的验证里全部不通过，多数是反爬网关拦截或接口迁移，已从注册表移出；代码留在 git 历史里作修复参考，需要哪家开个 issue，我优先修。
+阿里、京东以 Selenium 适配器留在注册表，需要本机 Chrome 和 `webdriver-manager`。旧版 `-c meituan` Selenium 适配器仍保留，但 `--meituan` 已改走上面的公开 JSON 源，不需要浏览器。其余 2023 年接口的适配器（百度、快手、小米、哔哩哔哩、滴滴、拼多多、华为、蔚来、小鹏、理想、OPPO、VIVO、商汤、米哈游、SHEIN、Shopee、贝壳、猿辅导、作业帮、智联、拉勾、Microsoft、Google）在 2026-10-13 的验证里全部不通过，多数是反爬网关拦截或接口迁移，已从注册表移出；代码留在 git 历史里作修复参考，需要哪家开个 issue，我优先修。
 
 ## API 接口
 
