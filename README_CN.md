@@ -183,6 +183,13 @@ findjobs --meituan --meituan-max 100
 python -m findjobs.meituan_source -m 50
 ```
 
+第八个内置源 **Arbeitnow** 读取免 key 的公开岗位 JSON API，按 `page` 参数分页（每页 300 条，`links.next` 指向下一页）；每条岗位自带公司、标题、HTML 描述（原始 HTML 和实体转义两种形式都会转成纯文本）、地点、标签、岗位类型、远程标记、申请链接和创建时间，无需详情补齐；默认关闭：
+
+```bash
+findjobs --arbeitnow --arbeitnow-max 100
+python -m findjobs.arbeitnow_source -m 50
+```
+
 筛选词表（技能 slug、国家码、枚举值）运行时从 `/api/v1/jobs/facets` 拉取，代码里不硬编码。
 
 ### 岗位数据来源
@@ -205,6 +212,7 @@ python -m findjobs.meituan_source -m 50
 | Lever 招聘板 | `api.lever.co/v0/postings/{company}?mode=json` | 免 key Postings API；返回标题、团队、地点、雇佣类型、纯文本 JD 与申请链接。`--lever` 开启并配 `--lever-companies`，默认 `palantir,spotify,shieldai`，2026-12-17 实测在线 |
 | SmartRecruiters 招聘板 | `api.smartrecruiters.com/v1/companies/{company}/postings` | 免 key 分页 Postings API 加逐岗详情补齐，返回完整 JD、任职要求、发布日期、工作方式与申请链接。`--smartrecruiters` 开启并配 `--smartrecruiters-companies`，2026-12-17 实测在线 |
 | 美团 | `zhaopin.meituan.com/api/official/job/getJobList` | 免 key 公开招聘 JSON API，嵌套 `page` 分页；每条岗位含职责、任职要求、城市和岗位族。`--meituan` 开启并配 `--meituan-max`，无需浏览器，2026-12-17 实测在线（3,460 条在招） |
+| Arbeitnow | `arbeitnow.com/api/job-board-api` | 免 key 公开 JSON 岗位 API，按 `page` 分页（每页 300 条）；自带清洗后的完整 JD、标签、岗位类型、远程标记、地点与申请链接。`--arbeitnow` 开启并配 `--arbeitnow-max`，2026-12-18 实测在线（首页 300 条且有下一页） |
 
 `data/latest_jobs.json` 是最近一次抓取的快照，共 1,180 条岗位（以上 4 家，2026-09-24 刷新），已提交进仓库，不重新爬也有真实数据可跑。`data/latest_enriched.jsonl` 是同一批岗位跑完 LLM 分析的结果（学历、专业要求、带评分的技能标签、岗位族分类），网站和匹配开箱即用，零 API 花费。
 
