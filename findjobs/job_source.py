@@ -265,6 +265,32 @@ class LeverJobSource:
         ).fetch()
 
 
+class SmartRecruitersJobSource:
+    """SmartRecruiters 招聘板源（分页公开 Postings API，免 key）。"""
+
+    name = 'smartrecruiters'
+
+    def __init__(self, options: Optional[Dict[str, Any]] = None, root: Optional[Path] = None):
+        self.options = dict(options or {})
+        self.root = Path(root) if root else ROOT_DIR
+
+    def fetch(self) -> List[Dict[str, Any]]:
+        from findjobs.smartrecruiters_source import SmartRecruitersApiSource
+
+        options = self.options
+        companies = options.get('companies')
+        if isinstance(companies, str):
+            companies = [c.strip() for c in companies.split(',') if c.strip()]
+        logger.info(
+            f"smartrecruiters 源: companies={','.join(companies) if companies else '默认集'} "
+            f"max={options.get('max_jobs') or 300}"
+        )
+        return SmartRecruitersApiSource(
+            companies=companies or None,
+            limit=options.get('max_jobs') or 300,
+        ).fetch()
+
+
 def job_key(job: Dict[str, Any]) -> str:
     """稳定身份键：`公司|job_id`（无 job_id 时 `公司|标题|地点`）。
 
@@ -296,8 +322,9 @@ def default_sources(
     root: Optional[Path] = None,
     greenhouse: Optional[Dict[str, Any]] = None,
     lever: Optional[Dict[str, Any]] = None,
+    smartrecruiters: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
-    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby/greenhouse/lever 时追加聚合源。"""
+    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters 时追加聚合源。"""
     sources: List[JobSource] = [CompanyCrawlerSource(companies, root=root)]
     if freehire:
         sources.append(FreehireApiSource(freehire, root=root))
@@ -309,6 +336,8 @@ def default_sources(
         sources.append(GreenhouseJobSource(greenhouse, root=root))
     if lever:
         sources.append(LeverJobSource(lever, root=root))
+    if smartrecruiters:
+        sources.append(SmartRecruitersJobSource(smartrecruiters, root=root))
     return sources
 
 
@@ -328,9 +357,11 @@ def all_sources(
     root: Optional[Path] = None,
     greenhouse: Optional[Dict[str, Any]] = None,
     lever: Optional[Dict[str, Any]] = None,
+    smartrecruiters: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
     """默认注册表 + 用户注册的所有源。"""
     return default_sources(
         companies=companies, freehire=freehire, remotive=remotive,
-        ashby=ashby, greenhouse=greenhouse, lever=lever, root=root
+        ashby=ashby, greenhouse=greenhouse, lever=lever,
+        smartrecruiters=smartrecruiters, root=root
     ) + list(_registered)

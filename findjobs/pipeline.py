@@ -79,7 +79,7 @@ def _export_full_csv() -> None:
         logger.warning(f"   - 回写全量 CSV 失败（不影响 jobs.db）: {exc}")
 
 
-def step1_crawl_jobs(companies: Optional[List[str]] = None, freehire: Optional[Dict[str, Any]] = None, remotive: Optional[Dict[str, Any]] = None, ashby: Optional[Dict[str, Any]] = None, sources: Optional[List] = None, incremental: bool = False, greenhouse: Optional[Dict[str, Any]] = None, lever: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+def step1_crawl_jobs(companies: Optional[List[str]] = None, freehire: Optional[Dict[str, Any]] = None, remotive: Optional[Dict[str, Any]] = None, ashby: Optional[Dict[str, Any]] = None, sources: Optional[List] = None, incremental: bool = False, greenhouse: Optional[Dict[str, Any]] = None, lever: Optional[Dict[str, Any]] = None, smartrecruiters: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
     步骤1: 爬取原始岗位数据
 
@@ -98,7 +98,7 @@ def step1_crawl_jobs(companies: Optional[List[str]] = None, freehire: Optional[D
 
     active = sources if sources is not None else job_source_mod.all_sources(
         companies=companies, freehire=freehire, remotive=remotive, ashby=ashby,
-        greenhouse=greenhouse, lever=lever, root=ROOT_DIR
+        greenhouse=greenhouse, lever=lever, smartrecruiters=smartrecruiters, root=ROOT_DIR
     )
 
     db_path = ROOT_DIR / 'jobs.db'
@@ -443,6 +443,12 @@ def main():
                         help='Lever 公司 slug，逗号分隔（默认 palantir,spotify,shieldai）')
     parser.add_argument('--lever-max', type=int, default=300,
                         help='Lever 源最大岗位数')
+    parser.add_argument('--smartrecruiters', action='store_true',
+                        help='同时拉取 SmartRecruiters 招聘板源（分页公开 API，免 key，默认关闭）')
+    parser.add_argument('--smartrecruiters-companies', default='',
+                        help='SmartRecruiters 公司 identifier，逗号分隔（默认 smartrecruiters）')
+    parser.add_argument('--smartrecruiters-max', type=int, default=300,
+                        help='SmartRecruiters 源最大岗位数')
     parser.add_argument('--incremental', action='store_true',
                         help='增量爬取：jobs.db 已见账本里的岗位不再进入分析和 LLM 预算，'
                              '支持早停的源会提前收工；默认仍全量爬取')
@@ -485,6 +491,12 @@ def main():
             'companies': args.lever_companies,
             'max_jobs': args.lever_max,
         }
+    smartrecruiters_opts = None
+    if args.smartrecruiters:
+        smartrecruiters_opts = {
+            'companies': args.smartrecruiters_companies,
+            'max_jobs': args.smartrecruiters_max,
+        }
 
     print_banner("岗位数据处理流水线")
     
@@ -508,7 +520,7 @@ def main():
     elif args.crawl_only:
         # 只爬取
         step1_crawl_jobs(args.companies, freehire=freehire_opts, remotive=remotive_opts,
-                         ashby=ashby_opts, greenhouse=greenhouse_opts, lever=lever_opts,
+                         ashby=ashby_opts, greenhouse=greenhouse_opts, lever=lever_opts, smartrecruiters=smartrecruiters_opts,
                          incremental=args.incremental)
     else:
         # 完整流程
