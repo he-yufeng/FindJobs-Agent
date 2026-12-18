@@ -21,7 +21,7 @@
   <img src="assets/full-journey-demo.gif" alt="全流程演示：爬取 → LLM 分析 → 技能缺口 → 模拟面试" width="100%">
 </p>
 
-<p align="center"><em>一条命令跑完整条链路，全程离线：54 个示例岗位爬取并结构化、简历×岗位技能缺口分析、一场带反馈报告的模拟面试。运行 <code>python examples/full_journey_demo.py</code> 即可复现。</em></p>
+<p align="center"><em>一条命令跑完整条链路，全程离线：56 个示例岗位爬取并结构化、简历×岗位技能缺口分析、一场带反馈报告的模拟面试。运行 <code>python examples/full_journey_demo.py</code> 即可复现。</em></p>
 
 ## 两分钟跑个演示（Demo 模式）
 
@@ -33,7 +33,7 @@ FINDJOBS_DEMO=1 python -m findjobs.api_server   # 后端 :5000，数据库为空
 cd FrontEnd && npm install && npm run dev   # 前端 :5173
 ```
 
-Demo 模式具体做的事：启动时如果 `jobs.db` 是空的，就从 `data/sample_jobs.json` 写入 54 条手工编写的示例岗位（覆盖爬虫支持的那些公司）；所有 LLM 调用改走 `demo_llm.py` 里的确定性离线桩，根据 prompt 内容生成回答，不发任何网络请求，即使本地已经配了 Key。在简历页直接上传仓库自带的 `data/sample_resume.pdf`，就能把简历解析、岗位匹配、三阶段模拟面试和投递看板整条链路体验一遍。后端以 Demo 模式运行时，导航栏会多出一个「Demo」小标记。
+Demo 模式具体做的事：启动时如果 `jobs.db` 是空的，就从 `data/sample_jobs.json` 写入 56 条手工编写的示例岗位（覆盖爬虫支持的那些公司）；所有 LLM 调用改走 `demo_llm.py` 里的确定性离线桩，根据 prompt 内容生成回答，不发任何网络请求，即使本地已经配了 Key。在简历页直接上传仓库自带的 `data/sample_resume.pdf`，就能把简历解析、岗位匹配、三阶段模拟面试和投递看板整条链路体验一遍。后端以 Demo 模式运行时，导航栏会多出一个「Demo」小标记。
 
 两个演示数据文件都可以重新生成：`python scripts/seed_demo_data.py` 和 `python scripts/make_sample_resume.py`。
 
@@ -52,6 +52,7 @@ Demo 模式具体做的事：启动时如果 `jobs.db` 是空的，就从 `data/
 - **AI 模拟面试** — 基于任意岗位 JD 生成针对性问题，多轮对话面试并实时反馈。
 - **Demo 模式**：设 `FINDJOBS_DEMO=1` 即可离线跑通整个应用，示例岗位、内置示例简历、确定性桩 LLM 都备好了，不需要付费 Key。
 - **SQLite 持久化** — 分析结果写入本地 `jobs.db`，首次启动自动迁移已有的 CSV 数据，数据库为空时回退原 CSV/JSON 路径。上传的简历和模拟面试记录也存在同一个库里，重启 API 服务不再丢失。
+- **结构化岗位元数据与筛选** — 各数据源归一出的薪资、发布/过期日期、远程/办公方式与资历会写入 `jobs.db` 并由 `/api/jobs` 返回，旧数据库自动补齐新列。岗位页展示真实薪资、发布日期与远程徽标，并支持只看远程、近 7/30 天发布筛选以及按匹配度或最新发布排序。
 - **增量爬取** — `python pipeline.py --incremental` 在 `jobs.db` 里维护一份已见账本：之前爬过的岗位不再进入分析和 LLM 预算；按更新时间倒序返回的源（腾讯，已对线上 API 核实）在一整页都是已见岗位时提前停止翻页。每个源都会报告「拉到 X、新岗位 Y」；一趟没有任何新岗位时直接跳过分析和导出。
 
 ## 项目结构

@@ -41,6 +41,17 @@ export interface JobPosition {
   location: string;
   salary_range: string;
   posted_date: string;
+  publication_date?: string;
+  expiry_date?: string;
+  remote?: boolean;
+  workplace_type?: string;
+  seniority?: string;
+  job_level1?: string;
+  job_level2?: string;
+  min_degree?: string;
+  major_requirement?: string;
+  requirements?: string;
+  category?: string;
   apply_url?: string;
   source_url?: string;
 }

@@ -201,6 +201,55 @@ def get_resume(resume_id: str):
     }), 200
 
 
+def _clean_meta(value) -> str:
+    if value is None:
+        return ''
+    if isinstance(value, bool):
+        return 'true' if value else 'false'
+    if isinstance(value, float) and pd.isna(value):
+        return ''
+    text = str(value).strip()
+    if text.lower() in ('nan', 'none'):
+        return ''
+    return text
+
+
+def _is_remote(row) -> bool:
+    if _clean_meta(row.get('remote')).lower() in ('1', 'true', 'yes', 'remote'):
+        return True
+    return _clean_meta(row.get('workplace_type')).lower() == 'remote'
+
+
+def _job_from_row(row, default_company: str = '') -> Dict[str, Any]:
+    skill_tags_raw = _clean_meta(row.get('skill_tags'))
+    published = _clean_meta(row.get('publication_date'))
+    return {
+        'id': str(row.get('job_id', uuid.uuid4())),
+        'title': _clean_meta(row.get('job_title')),
+        'company': _clean_meta(row.get('company_name')) or default_company,
+        'description': _clean_meta(row.get('job_description')),
+        'required_skills': parse_skill_tags(skill_tags_raw),
+        'location': _clean_meta(row.get('location')),
+        'salary_range': _clean_meta(row.get('salary')) or '面议',
+        'posted_date': published[:10] if len(published) >= 10 else published,
+        'publication_date': published,
+        'expiry_date': _clean_meta(row.get('expiry_date')),
+        'remote': _is_remote(row),
+        'workplace_type': _clean_meta(row.get('workplace_type')),
+        'seniority': _clean_meta(row.get('seniority')),
+        'job_level1': _clean_meta(row.get('job_level1')) or _clean_meta(row.get('job_type')),
+        'job_level2': _clean_meta(row.get('job_level2')) or _clean_meta(row.get('special_program')),
+        'min_degree': _clean_meta(row.get('min_degree')),
+        'degree_priority': _clean_meta(row.get('degree_priority')),
+        'major_requirement': _clean_meta(row.get('major_requirement_text')) or _clean_meta(row.get('major_requirement')),
+        'skill_tags_raw': skill_tags_raw,
+        'apply_url': _clean_meta(row.get('apply_url')),
+        'source_url': _clean_meta(row.get('source_url')),
+        'category': _clean_meta(row.get('category')),
+        'requirements': _clean_meta(row.get('job_requirements')),
+    }
+
+
 @app.route('/api/jobs', methods=['GET'])
 def get_jobs():
     """获取岗位列表
@@ -226,29 +275,7 @@ def get_jobs():
             except Exception as exc:
                 logging.warning(f"迁移 jobs_enriched.csv 到 jobs.db 失败，回退 CSV 路径: {exc}")
         if storage.count_jobs(db_path) > 0:
-            for row in storage.load_jobs(db_path):
-                skill_tags_raw = str(row.get('skill_tags', ''))
-                job = {
-                    'id': str(row.get('job_id', uuid.uuid4())),
-                    'title': str(row.get('job_title', '')),
-                    'company': str(row.get('company_name', '')),
-                    'description': str(row.get('job_description', '')),
-                    'required_skills': parse_skill_tags(skill_tags_raw),
-                    'location': str(row.get('location', '')),
-                    'salary_range': '面议',
-                    'posted_date': '2024-01-01',
-                    'job_level1': str(row.get('job_level1', '')),
-                    'job_level2': str(row.get('job_level2', '')),
-                    'min_degree': str(row.get('min_degree', '')),
-                    'degree_priority': str(row.get('degree_priority', '')),
-                    'major_requirement': str(row.get('major_requirement_text', '')),
-                    'skill_tags_raw': skill_tags_raw,
-                    'apply_url': str(row.get('apply_url', '')),
-                    'source_url': str(row.get('source_url', '')),
-                    'category': str(row.get('category', '')),
-                    'requirements': str(row.get('job_requirements', '')),
-                }
-                jobs.append(job)
+            jobs = [_job_from_row(row) for row in storage.load_jobs(db_path)]
             data_source = "sqlite"
             logging.info(f"从 jobs.db 加载了 {len(jobs)} 个岗位")
 
@@ -256,102 +283,33 @@ def get_jobs():
         elif enriched_csv.exists():
             logging.info(f"从智能分析CSV加载岗位: {enriched_csv}")
             df = pd.read_csv(enriched_csv)
-            
-            for _, row in df.iterrows():
-                skill_tags_raw = str(row.get('skill_tags', ''))
-                job = {
-                    'id': str(row.get('job_id', uuid.uuid4())),
-                    'title': str(row.get('job_title', '')),
-                    'company': str(row.get('company_name', '')),
-                    'description': str(row.get('job_description', '')),
-                    'required_skills': parse_skill_tags(skill_tags_raw),
-                    'location': str(row.get('location', '')),
-                    'salary_range': '面议',
-                    'posted_date': '2024-01-01',
-                    'job_level1': str(row.get('job_level1', '')),
-                    'job_level2': str(row.get('job_level2', '')),
-                    'min_degree': str(row.get('min_degree', '')),
-                    'degree_priority': str(row.get('degree_priority', '')),
-                    'major_requirement': str(row.get('major_requirement_text', '')),
-                    'skill_tags_raw': skill_tags_raw,
-                    'apply_url': str(row.get('apply_url', '')),
-                    'source_url': str(row.get('source_url', '')),
-                    'category': str(row.get('category', '')),
-                    'requirements': str(row.get('job_requirements', '')),
-                }
-                jobs.append(job)
-            
+            jobs = [_job_from_row(row.to_dict()) for _, row in df.iterrows()]
             data_source = "enriched_csv"
             logging.info(f"从智能分析CSV加载了 {len(jobs)} 个岗位（含技能评分）")
-        
+
         # 优先级2: JSON文件（可能经过智能分析，也可能是原始数据）
         elif (ROOT_DIR / 'all_companies_jobs.json').exists():
             json_file = ROOT_DIR / 'all_companies_jobs.json'
             logging.info(f"从JSON文件加载岗位: {json_file}")
             with open(json_file, 'r', encoding='utf-8') as f:
                 raw_jobs = json.load(f)
-            
-            for raw in raw_jobs:
-                # 检查是否有智能分析后的技能标签
-                skill_tags_raw = str(raw.get('skill_tags', ''))
-                has_enriched = bool(skill_tags_raw and skill_tags_raw != 'nan')
-                
-                job = {
-                    'id': str(raw.get('job_id', uuid.uuid4())),
-                    'title': str(raw.get('job_title', '')),
-                    'company': str(raw.get('company_name', '')),
-                    'description': str(raw.get('job_description', '')),
-                    'required_skills': parse_skill_tags(skill_tags_raw) if has_enriched else [],
-                    'location': str(raw.get('location', '')),
-                    'salary_range': '面议',
-                    'posted_date': '2024-01-01',
-                    'job_level1': str(raw.get('job_level1', raw.get('job_type', ''))),
-                    'job_level2': str(raw.get('job_level2', raw.get('special_program', ''))),
-                    'min_degree': str(raw.get('min_degree', '')),
-                    'degree_priority': str(raw.get('degree_priority', '')),
-                    'major_requirement': str(raw.get('major_requirement', '')),
-                    'skill_tags_raw': skill_tags_raw,
-                    'apply_url': str(raw.get('apply_url', '')),
-                    'source_url': str(raw.get('source_url', '')),
-                    'category': str(raw.get('category', '')),
-                    'requirements': str(raw.get('job_requirements', '')),
-                }
-                jobs.append(job)
-            
-            # 统计朊技能标签的岗位
+            jobs = [_job_from_row(raw) for raw in raw_jobs]
             with_skills = sum(1 for j in jobs if j['required_skills'])
             data_source = "json"
             logging.info(f"从JSON加载了 {len(jobs)} 个岗位（{with_skills}个含技能标签）")
-        
-        # 优先级3: 原始字节跳动mCSV
+
+        # 优先级3: 原始字节跳动CSV
         elif (ROOT_DIR / 'bytedance_jobs_enriched.csv').exists():
             csv_file = ROOT_DIR / 'bytedance_jobs_enriched.csv'
             logging.info(f"从原始CSV文件加载岗位: {csv_file}")
             df = pd.read_csv(csv_file)
-            
-            for _, row in df.iterrows():
-                skill_tags_raw = str(row.get('skill_tags', ''))
-                job = {
-                    'id': str(row.get('job_id', uuid.uuid4())),
-                    'title': str(row.get('job_title', '')),
-                    'company': str(row.get('company_name', '字节旋动')),
-                    'description': str(row.get('job_description', '')),
-                    'required_skills': parse_skill_tags(skill_tags_raw),
-                    'location': str(row.get('location', '')),
-                    'salary_range': '面议',
-                    'posted_date': '2024-01-01',
-                    'job_level1': str(row.get('job_level1', '')),
-                    'job_level2': str(row.get('job_level2', '')),
-                    'min_degree': str(row.get('min_degree', '')),
-                    'skill_tags_raw': skill_tags_raw,
-                    'apply_url': str(row.get('apply_url', '')),
-                    'source_url': str(row.get('source_url', ''))
-                }
-                jobs.append(job)
-            
+            jobs = [
+                _job_from_row(row.to_dict(), default_company='字节跳动')
+                for _, row in df.iterrows()
+            ]
             data_source = "bytedance_csv"
             logging.info(f"从原始CSV加载了 {len(jobs)} 个岗位")
-        
+
         else:
             return jsonify({'jobs': [], 'message': 'No jobs file found'}), 200
         

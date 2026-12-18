@@ -311,8 +311,13 @@ def step3_prepare_for_website() -> Dict[str, Any]:
     df = pd.read_csv(enriched_csv)
     
     # 转换为JSON格式（保持与原有格式兼容）
+    from .storage import cell_text
+
     jobs = []
     for _, row in df.iterrows():
+        def optional(key):
+            return cell_text(row.get(key, ''))
+
         job = {
             'company_name': str(row.get('company_name', '')),
             'job_title': str(row.get('job_title', '')),
@@ -332,6 +337,12 @@ def step3_prepare_for_website() -> Dict[str, Any]:
             'skill_tags': str(row.get('skill_tags', '')),
             'job_level1': str(row.get('job_level1', '')),
             'job_level2': str(row.get('job_level2', '')),
+            'salary': optional('salary'),
+            'publication_date': optional('publication_date'),
+            'expiry_date': optional('expiry_date'),
+            'remote': optional('remote'),
+            'workplace_type': optional('workplace_type'),
+            'seniority': optional('seniority'),
         }
         jobs.append(job)
     

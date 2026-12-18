@@ -18,6 +18,7 @@ sequence number.
 
 from __future__ import annotations
 
+import ast
 import json
 import sqlite3
 from datetime import date, datetime, timezone
@@ -39,6 +40,12 @@ JOB_COLUMNS = [
     "source_url",
     "category",
     "job_requirements",
+    "salary",
+    "publication_date",
+    "expiry_date",
+    "remote",
+    "workplace_type",
+    "seniority",
 ]
 
 _SCHEMA = """
@@ -57,7 +64,13 @@ CREATE TABLE IF NOT EXISTS jobs (
     apply_url TEXT,
     source_url TEXT,
     category TEXT,
-    job_requirements TEXT
+    job_requirements TEXT,
+    salary TEXT DEFAULT '',
+    publication_date TEXT DEFAULT '',
+    expiry_date TEXT DEFAULT '',
+    remote TEXT DEFAULT '',
+    workplace_type TEXT DEFAULT '',
+    seniority TEXT DEFAULT ''
 )
 """
 
@@ -152,6 +165,10 @@ def _connect(db_path: str | Path) -> sqlite3.Connection:
 def init_db(db_path: str | Path) -> None:
     with _connect(db_path) as conn:
         conn.execute(_SCHEMA)
+        job_columns = {row[1] for row in conn.execute("PRAGMA table_info(jobs)")}
+        for column in JOB_COLUMNS:
+            if column not in job_columns:
+                conn.execute(f"ALTER TABLE jobs ADD COLUMN {column} TEXT DEFAULT ''")
         conn.execute(_APPLICATIONS_SCHEMA)
         application_columns = {
             row[1] for row in conn.execute("PRAGMA table_info(applications)")
@@ -176,13 +193,35 @@ def count_jobs(db_path: str | Path) -> int:
         return 0
 
 
+def cell_text(value) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (list, tuple, set)):
+        return ", ".join(str(item) for item in value)
+    text = str(value)
+    stripped = text.strip()
+    if stripped.lower() in ("nan", "none"):
+        return ""
+    if stripped.startswith("[") and stripped.endswith("]"):
+        try:
+            parsed = ast.literal_eval(stripped)
+        except (SyntaxError, ValueError):
+            pass
+        else:
+            if isinstance(parsed, (list, tuple)):
+                return ", ".join(str(item) for item in parsed)
+    return text
+
+
 def upsert_jobs(db_path: str | Path, rows: list[dict]) -> int:
     """Insert or replace jobs keyed by job_id. Returns rows written."""
     if not rows:
         return 0
     init_db(db_path)
     values = [
-        tuple(str(row.get(col, "") or "") for col in JOB_COLUMNS)
+        tuple(cell_text(row.get(col)) for col in JOB_COLUMNS)
         for row in rows
     ]
     with _connect(db_path) as conn:
@@ -194,6 +233,7 @@ def load_jobs(db_path: str | Path) -> list[dict]:
     """Load all jobs as dicts keyed by the CSV column names."""
     if count_jobs(db_path) == 0:
         return []
+    init_db(db_path)
     with _connect(db_path) as conn:
         rows = conn.execute(
             f"SELECT {', '.join(JOB_COLUMNS)} FROM jobs"

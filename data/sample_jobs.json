@@ -14,7 +14,9 @@
     "apply_url": "https://jobs.bytedance.com/zh/position/7301",
     "source_url": "https://jobs.bytedance.com/zh/position/7301",
     "category": "社会招聘",
-    "job_requirements": "1、扎实的机器学习与深度学习基础，熟悉主流推荐算法；\n2、熟练使用 PyTorch 或 TensorFlow，具备大规模数据处理能力；\n3、有电商或内容推荐项目经验者优先；\n4、良好的业务sense，能用数据驱动决策。"
+    "job_requirements": "1、扎实的机器学习与深度学习基础，熟悉主流推荐算法；\n2、熟练使用 PyTorch 或 TensorFlow，具备大规模数据处理能力；\n3、有电商或内容推荐项目经验者优先；\n4、良好的业务sense，能用数据驱动决策。",
+    "salary": "40K-70K·15薪",
+    "publication_date": "2026-12-18"
   },
   {
     "job_id": "bytedance_7302",
@@ -31,7 +33,9 @@
     "apply_url": "https://jobs.bytedance.com/zh/position/7302",
     "source_url": "https://jobs.bytedance.com/zh/position/7302",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Go 或 Python，有良好的编程习惯；\n2、熟悉 MySQL、Redis 等常见存储组件；\n3、了解微服务架构与高并发系统设计；\n4、有内容平台或中台经验者优先。"
+    "job_requirements": "1、熟悉 Go 或 Python，有良好的编程习惯；\n2、熟悉 MySQL、Redis 等常见存储组件；\n3、了解微服务架构与高并发系统设计；\n4、有内容平台或中台经验者优先。",
+    "salary": "30K-55K·15薪",
+    "publication_date": "2026-12-17"
   },
   {
     "job_id": "bytedance_7303",
@@ -48,7 +52,9 @@
     "apply_url": "https://jobs.bytedance.com/zh/position/7303",
     "source_url": "https://jobs.bytedance.com/zh/position/7303",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Transformer 架构与主流预训练范式；\n2、有大模型预训练、SFT 或 RLHF 实践经验；\n3、熟悉分布式训练框架，具备算力效率优化经验者优先；\n4、在 ACL、EMNLP、NeurIPS 等会议发表过论文者优先。"
+    "job_requirements": "1、熟悉 Transformer 架构与主流预训练范式；\n2、有大模型预训练、SFT 或 RLHF 实践经验；\n3、熟悉分布式训练框架，具备算力效率优化经验者优先；\n4、在 ACL、EMNLP、NeurIPS 等会议发表过论文者优先。",
+    "salary": "50K-80K·15薪",
+    "publication_date": "2026-12-16"
   },
   {
     "job_id": "bytedance_7304",
@@ -65,7 +71,9 @@
     "apply_url": "https://jobs.bytedance.com/zh/position/7304",
     "source_url": "https://jobs.bytedance.com/zh/position/7304",
     "category": "社会招聘",
-    "job_requirements": "1、熟练掌握 TypeScript 与 React 生态；\n2、了解 WebGL 或 Canvas 渲染优化；\n3、有复杂单页应用的性能优化经验；\n4、有视频编辑或创作工具经验者优先。"
+    "job_requirements": "1、熟练掌握 TypeScript 与 React 生态；\n2、了解 WebGL 或 Canvas 渲染优化；\n3、有复杂单页应用的性能优化经验；\n4、有视频编辑或创作工具经验者优先。",
+    "salary": "25K-45K·15薪",
+    "publication_date": "2026-12-15"
   },
   {
     "job_id": "tencent_4101",
@@ -82,7 +90,9 @@
     "apply_url": "https://careers.tencent.com/jobdesc.html?postId=4101",
     "source_url": "https://careers.tencent.com/jobdesc.html?postId=4101",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 C/C++，掌握 Linux 下的开发与调试；\n2、熟悉 MySQL 事务与索引原理；\n3、有高并发、高可用系统开发经验；\n4、对支付或账务系统有了解者优先。"
+    "job_requirements": "1、熟悉 C/C++，掌握 Linux 下的开发与调试；\n2、熟悉 MySQL 事务与索引原理；\n3、有高并发、高可用系统开发经验；\n4、对支付或账务系统有了解者优先。",
+    "salary": "30K-55K·16薪",
+    "publication_date": "2026-12-14"
   },
   {
     "job_id": "tencent_4102",
@@ -99,7 +109,9 @@
     "apply_url": "https://careers.tencent.com/jobdesc.html?postId=4102",
     "source_url": "https://careers.tencent.com/jobdesc.html?postId=4102",
     "category": "社会招聘",
-    "job_requirements": "1、扎实的 C++ 与数据结构功底；\n2、熟悉 Unity 或 Unreal 至少一款主流引擎；\n3、了解渲染管线与性能分析工具；\n4、热爱游戏，有完整项目经历者优先。"
+    "job_requirements": "1、扎实的 C++ 与数据结构功底；\n2、熟悉 Unity 或 Unreal 至少一款主流引擎；\n3、了解渲染管线与性能分析工具；\n4、热爱游戏，有完整项目经历者优先。",
+    "salary": "25K-45K·16薪",
+    "publication_date": "2026-12-13"
   },
   {
     "job_id": "tencent_4103",
@@ -116,7 +128,9 @@
     "apply_url": "https://careers.tencent.com/jobdesc.html?postId=4103",
     "source_url": "https://careers.tencent.com/jobdesc.html?postId=4103",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Kubernetes 与云原生技术栈；\n2、了解主流训练与推理框架；\n3、有大规模分布式系统的研发经验；\n4、有机器学习平台或基础设施经验者优先。"
+    "job_requirements": "1、熟悉 Kubernetes 与云原生技术栈；\n2、了解主流训练与推理框架；\n3、有大规模分布式系统的研发经验；\n4、有机器学习平台或基础设施经验者优先。",
+    "salary": "35K-60K·16薪",
+    "publication_date": "2026-12-12"
   },
   {
     "job_id": "tencent_4104",
@@ -133,7 +147,9 @@
     "apply_url": "https://careers.tencent.com/jobdesc.html?postId=4104",
     "source_url": "https://careers.tencent.com/jobdesc.html?postId=4104",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Python，具备工具平台开发能力；\n2、熟悉接口、性能、稳定性测试方法；\n3、有 CI/CD 流水线建设经验；\n4、有云服务测试经验者优先。"
+    "job_requirements": "1、熟悉 Python，具备工具平台开发能力；\n2、熟悉接口、性能、稳定性测试方法；\n3、有 CI/CD 流水线建设经验；\n4、有云服务测试经验者优先。",
+    "salary": "20K-35K·16薪",
+    "publication_date": "2026-12-11"
   },
   {
     "job_id": "alibaba_5101",
@@ -150,7 +166,9 @@
     "apply_url": "https://talent.alibaba.com/off-campus/position-detail?lang=zh&positionId=5101",
     "source_url": "https://talent.alibaba.com/off-campus/position-detail?lang=zh&positionId=5101",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Java 与主流中间件；\n2、理解 JVM 原理，有性能调优经验；\n3、熟悉分布式系统的设计与常见陷阱；\n4、有电商交易或支付经验者优先。"
+    "job_requirements": "1、熟悉 Java 与主流中间件；\n2、理解 JVM 原理，有性能调优经验；\n3、熟悉分布式系统的设计与常见陷阱；\n4、有电商交易或支付经验者优先。",
+    "salary": "28K-50K·16薪",
+    "publication_date": "2026-12-10"
   },
   {
     "job_id": "alibaba_5102",
@@ -167,7 +185,9 @@
     "apply_url": "https://talent.alibaba.com/off-campus/position-detail?lang=zh&positionId=5102",
     "source_url": "https://talent.alibaba.com/off-campus/position-detail?lang=zh&positionId=5102",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 CTR/CVR 预估的主流模型；\n2、有大规模稀疏特征工程经验；\n3、熟悉 TensorFlow 或 PyTorch；\n4、有计算广告或推荐系统实习经历者优先。"
+    "job_requirements": "1、熟悉 CTR/CVR 预估的主流模型；\n2、有大规模稀疏特征工程经验；\n3、熟悉 TensorFlow 或 PyTorch；\n4、有计算广告或推荐系统实习经历者优先。",
+    "salary": "40K-65K·16薪",
+    "publication_date": "2026-12-09"
   },
   {
     "job_id": "alibaba_5103",
@@ -184,7 +204,9 @@
     "apply_url": "https://talent.alibaba.com/off-campus/position-detail?lang=zh&positionId=5103",
     "source_url": "https://talent.alibaba.com/off-campus/position-detail?lang=zh&positionId=5103",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 React 或 Vue 及其生态；\n2、了解前端工程化与构建原理；\n3、有中后台或数据可视化经验者优先；\n4、对金融产品有兴趣，注重细节与体验。"
+    "job_requirements": "1、熟悉 React 或 Vue 及其生态；\n2、了解前端工程化与构建原理；\n3、有中后台或数据可视化经验者优先；\n4、对金融产品有兴趣，注重细节与体验。",
+    "salary": "25K-45K·16薪",
+    "publication_date": "2026-12-08"
   },
   {
     "job_id": "meituan_6101",
@@ -201,7 +223,9 @@
     "apply_url": "https://zhaopin.meituan.com/web/position/detail?jobUnionId=6101",
     "source_url": "https://zhaopin.meituan.com/web/position/detail?jobUnionId=6101",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Java 与 Spring 生态；\n2、熟悉 Kafka 等消息中间件；\n3、有分布式系统开发经验；\n4、有即时配送或出行领域经验者优先。"
+    "job_requirements": "1、熟悉 Java 与 Spring 生态；\n2、熟悉 Kafka 等消息中间件；\n3、有分布式系统开发经验；\n4、有即时配送或出行领域经验者优先。",
+    "salary": "28K-48K·15.5薪",
+    "publication_date": "2026-12-07"
   },
   {
     "job_id": "meituan_6102",
@@ -218,7 +242,9 @@
     "apply_url": "https://zhaopin.meituan.com/web/position/detail?jobUnionId=6102",
     "source_url": "https://zhaopin.meituan.com/web/position/detail?jobUnionId=6102",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉运筹优化或强化学习的基本方法；\n2、有真实业务场景的策略优化经验；\n3、熟练使用 Python 与 SQL 进行数据分析；\n4、有配送、出行或物流行业背景者优先。"
+    "job_requirements": "1、熟悉运筹优化或强化学习的基本方法；\n2、有真实业务场景的策略优化经验；\n3、熟练使用 Python 与 SQL 进行数据分析；\n4、有配送、出行或物流行业背景者优先。",
+    "salary": "35K-60K·15.5薪",
+    "publication_date": "2026-12-06"
   },
   {
     "job_id": "meituan_6103",
@@ -235,7 +261,9 @@
     "apply_url": "https://zhaopin.meituan.com/web/position/detail?jobUnionId=6103",
     "source_url": "https://zhaopin.meituan.com/web/position/detail?jobUnionId=6103",
     "category": "社会招聘",
-    "job_requirements": "1、熟练使用 SQL 与常见分析工具；\n2、具备指标体系搭建与归因分析能力；\n3、良好的业务理解与沟通能力；\n4、有本地生活行业分析经验者优先。"
+    "job_requirements": "1、熟练使用 SQL 与常见分析工具；\n2、具备指标体系搭建与归因分析能力；\n3、良好的业务理解与沟通能力；\n4、有本地生活行业分析经验者优先。",
+    "salary": "20K-35K·15.5薪",
+    "publication_date": "2026-12-05"
   },
   {
     "job_id": "jd_7101",
@@ -252,7 +280,9 @@
     "apply_url": "https://zhaopin.jd.com/web/job/job_info_list/3",
     "source_url": "https://zhaopin.jd.com/web/job/job_info_list/3",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Java 开发与设计模式；\n2、了解仓储或物流业务者优先；\n3、有高可用系统设计经验；\n4、责任心强，能承接线上稳定性压力。"
+    "job_requirements": "1、熟悉 Java 开发与设计模式；\n2、了解仓储或物流业务者优先；\n3、有高可用系统设计经验；\n4、责任心强，能承接线上稳定性压力。",
+    "salary": "25K-45K·16薪",
+    "publication_date": "2026-12-18"
   },
   {
     "job_id": "jd_7102",
@@ -269,7 +299,9 @@
     "apply_url": "https://zhaopin.jd.com/web/job/job_info_list/3",
     "source_url": "https://zhaopin.jd.com/web/job/job_info_list/3",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉时序预测与统计学习方法；\n2、有供应链、库存或销量预测项目经验；\n3、熟练使用 Python 数据处理栈；\n4、能独立把算法从原型推到上线。"
+    "job_requirements": "1、熟悉时序预测与统计学习方法；\n2、有供应链、库存或销量预测项目经验；\n3、熟练使用 Python 数据处理栈；\n4、能独立把算法从原型推到上线。",
+    "salary": "30K-55K·16薪",
+    "publication_date": "2026-12-17"
   },
   {
     "job_id": "netease_8101",
@@ -286,7 +318,9 @@
     "apply_url": "https://hr.163.com/job-detail.html?id=8101",
     "source_url": "https://hr.163.com/job-detail.html?id=8101",
     "category": "社会招聘",
-    "job_requirements": "1、扎实的 C++ 或 Python 功底；\n2、熟悉网络编程与多线程；\n3、了解游戏服务器的常见架构；\n4、热爱游戏，有 demo 或项目经历者优先。"
+    "job_requirements": "1、扎实的 C++ 或 Python 功底；\n2、熟悉网络编程与多线程；\n3、了解游戏服务器的常见架构；\n4、热爱游戏，有 demo 或项目经历者优先。",
+    "salary": "25K-45K·16薪",
+    "publication_date": "2026-12-16"
   },
   {
     "job_id": "baidu_9101",
@@ -303,7 +337,9 @@
     "apply_url": "https://talent.baidu.com/jobs/detail?id=9101",
     "source_url": "https://talent.baidu.com/jobs/detail?id=9101",
     "category": "社会招聘",
-    "job_requirements": "1、深入理解大语言模型的训练范式；\n2、有 SFT、RLHF 或评测体系搭建经验；\n3、熟悉主流开源模型与工具链；\n4、有顶会论文或开源贡献者优先。"
+    "job_requirements": "1、深入理解大语言模型的训练范式；\n2、有 SFT、RLHF 或评测体系搭建经验；\n3、熟悉主流开源模型与工具链；\n4、有顶会论文或开源贡献者优先。",
+    "salary": "40K-65K·16薪",
+    "publication_date": "2026-12-15"
   },
   {
     "job_id": "baidu_9102",
@@ -320,7 +356,9 @@
     "apply_url": "https://talent.baidu.com/jobs/detail?id=9102",
     "source_url": "https://talent.baidu.com/jobs/detail?id=9102",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉检测、分割、跟踪的主流方法；\n2、有摄像头或激光雷达感知项目经验；\n3、具备模型部署与加速经验者优先；\n4、有量产自动驾驶项目经验者优先。"
+    "job_requirements": "1、熟悉检测、分割、跟踪的主流方法；\n2、有摄像头或激光雷达感知项目经验；\n3、具备模型部署与加速经验者优先；\n4、有量产自动驾驶项目经验者优先。",
+    "salary": "40K-70K·16薪",
+    "publication_date": "2026-12-14"
   },
   {
     "job_id": "baidu_9103",
@@ -337,7 +375,9 @@
     "apply_url": "https://talent.baidu.com/jobs/detail?id=9103",
     "source_url": "https://talent.baidu.com/jobs/detail?id=9103",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Python Web 框架与异步编程；\n2、了解容器与 K8s 生态；\n3、有云平台或 AI 平台开发经验者优先；\n4、良好的文档与协作习惯。"
+    "job_requirements": "1、熟悉 Python Web 框架与异步编程；\n2、了解容器与 K8s 生态；\n3、有云平台或 AI 平台开发经验者优先；\n4、良好的文档与协作习惯。",
+    "salary": "25K-45K·16薪",
+    "publication_date": "2026-12-13"
   },
   {
     "job_id": "kuaishou_1201",
@@ -354,7 +394,9 @@
     "apply_url": "https://zhaopin.kuaishou.cn/recruit/e/#/official/social/job-info/1201",
     "source_url": "https://zhaopin.kuaishou.cn/recruit/e/#/official/social/job-info/1201",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉推荐系统全链路的经典模型；\n2、有大规模在线学习或序列建模经验者优先；\n3、强数据分析与 AB 实验能力；\n4、自驱，能独立负责一个方向。"
+    "job_requirements": "1、熟悉推荐系统全链路的经典模型；\n2、有大规模在线学习或序列建模经验者优先；\n3、强数据分析与 AB 实验能力；\n4、自驱，能独立负责一个方向。",
+    "salary": "40K-65K·16薪",
+    "publication_date": "2026-12-12"
   },
   {
     "job_id": "kuaishou_1202",
@@ -371,7 +413,9 @@
     "apply_url": "https://zhaopin.kuaishou.cn/recruit/e/#/official/social/job-info/1202",
     "source_url": "https://zhaopin.kuaishou.cn/recruit/e/#/official/social/job-info/1202",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 C++ 与常见音视频编解码标准；\n2、有 FFmpeg 或 WebRTC 项目经验；\n3、了解网络传输与弱网对抗；\n4、有直播或 RTC 产品经验者优先。"
+    "job_requirements": "1、熟悉 C++ 与常见音视频编解码标准；\n2、有 FFmpeg 或 WebRTC 项目经验；\n3、了解网络传输与弱网对抗；\n4、有直播或 RTC 产品经验者优先。",
+    "salary": "30K-55K·16薪",
+    "publication_date": "2026-12-11"
   },
   {
     "job_id": "xiaomi_1301",
@@ -388,7 +432,9 @@
     "apply_url": "https://hr.xiaomi.com/position/details/1301",
     "source_url": "https://hr.xiaomi.com/position/details/1301",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 C 语言与 Linux 内核基础；\n2、有驱动开发或 bring-up 经验；\n3、能读懂原理图，会用示波器等调试工具；\n4、有高通或 MTK 平台经验者优先。"
+    "job_requirements": "1、熟悉 C 语言与 Linux 内核基础；\n2、有驱动开发或 bring-up 经验；\n3、能读懂原理图，会用示波器等调试工具；\n4、有高通或 MTK 平台经验者优先。",
+    "salary": "20K-40K·14薪",
+    "publication_date": "2026-12-10"
   },
   {
     "job_id": "xiaomi_1302",
@@ -405,7 +451,9 @@
     "apply_url": "https://hr.xiaomi.com/position/details/1302",
     "source_url": "https://hr.xiaomi.com/position/details/1302",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Android Framework 与常用组件；\n2、有性能优化或内存治理经验；\n3、熟悉 Kotlin 与 Jetpack 组件；\n4、有系统应用开发经验者优先。"
+    "job_requirements": "1、熟悉 Android Framework 与常用组件；\n2、有性能优化或内存治理经验；\n3、熟悉 Kotlin 与 Jetpack 组件；\n4、有系统应用开发经验者优先。",
+    "salary": "25K-40K·14薪",
+    "publication_date": "2026-12-09"
   },
   {
     "job_id": "huawei_1401",
@@ -422,7 +470,9 @@
     "apply_url": "https://career.huawei.com/reccampportal/portal5/index.html",
     "source_url": "https://career.huawei.com/reccampportal/portal5/index.html",
     "category": "社会招聘",
-    "job_requirements": "1、精通 C/C++，熟悉操作系统原理；\n2、熟悉 Linux 内核或系统组件开发；\n3、有开源社区贡献者优先；\n4、严谨，重视代码质量与可维护性。"
+    "job_requirements": "1、精通 C/C++，熟悉操作系统原理；\n2、熟悉 Linux 内核或系统组件开发；\n3、有开源社区贡献者优先；\n4、严谨，重视代码质量与可维护性。",
+    "salary": "25K-50K·16薪",
+    "publication_date": "2026-12-08"
   },
   {
     "job_id": "huawei_1402",
@@ -439,7 +489,9 @@
     "apply_url": "https://career.huawei.com/reccampportal/portal5/index.html",
     "source_url": "https://career.huawei.com/reccampportal/portal5/index.html",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 PyTorch 及算子级优化；\n2、了解 GPU/NPU 体系结构；\n3、有模型量化、蒸馏或算子开发经验者优先；\n4、有芯片或系统软件背景者优先。"
+    "job_requirements": "1、熟悉 PyTorch 及算子级优化；\n2、了解 GPU/NPU 体系结构；\n3、有模型量化、蒸馏或算子开发经验者优先；\n4、有芯片或系统软件背景者优先。",
+    "salary": "35K-60K·16薪",
+    "publication_date": "2026-12-07"
   },
   {
     "job_id": "pinduoduo_1501",
@@ -456,7 +508,9 @@
     "apply_url": "https://careers.pddglobalhr.com/",
     "source_url": "https://careers.pddglobalhr.com/",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Java 与分布式系统设计；\n2、有高并发交易系统开发经验；\n3、对跨境电商业务有了解者优先；\n4、皮实，能在快节奏中交付。"
+    "job_requirements": "1、熟悉 Java 与分布式系统设计；\n2、有高并发交易系统开发经验；\n3、对跨境电商业务有了解者优先；\n4、皮实，能在快节奏中交付。",
+    "salary": "35K-60K·16薪",
+    "publication_date": "2026-12-06"
   },
   {
     "job_id": "bilibili_1601",
@@ -473,7 +527,9 @@
     "apply_url": "https://jobs.bilibili.com/social/positions/1601",
     "source_url": "https://jobs.bilibili.com/social/positions/1601",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉推荐系统常见模型与评估方法；\n2、有内容社区或短视频推荐经验者优先；\n3、具备扎实的实验分析与复盘能力；\n4、理解社区生态，是重度用户更佳。"
+    "job_requirements": "1、熟悉推荐系统常见模型与评估方法；\n2、有内容社区或短视频推荐经验者优先；\n3、具备扎实的实验分析与复盘能力；\n4、理解社区生态，是重度用户更佳。",
+    "salary": "30K-55K·16薪",
+    "publication_date": "2026-12-05"
   },
   {
     "job_id": "didi_1701",
@@ -490,7 +546,9 @@
     "apply_url": "https://campus.didiglobal.com/",
     "source_url": "https://campus.didiglobal.com/",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉因果推断、强化学习或运筹优化；\n2、有 pricing 或补贴策略经验者优先；\n3、强实验设计与效果归因能力；\n4、能把模糊业务问题建模成算法问题。"
+    "job_requirements": "1、熟悉因果推断、强化学习或运筹优化；\n2、有 pricing 或补贴策略经验者优先；\n3、强实验设计与效果归因能力；\n4、能把模糊业务问题建模成算法问题。",
+    "salary": "35K-60K·16薪",
+    "publication_date": "2026-12-18"
   },
   {
     "job_id": "didi_1702",
@@ -507,7 +565,9 @@
     "apply_url": "https://campus.didiglobal.com/",
     "source_url": "https://campus.didiglobal.com/",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Go 语言与其生态；\n2、有交易或派单系统经验者优先；\n3、熟悉常见的稳定性建设手段；\n4、对出行业务有热情。"
+    "job_requirements": "1、熟悉 Go 语言与其生态；\n2、有交易或派单系统经验者优先；\n3、熟悉常见的稳定性建设手段；\n4、对出行业务有热情。",
+    "salary": "28K-50K·16薪",
+    "publication_date": "2026-12-17"
   },
   {
     "job_id": "dji_1801",
@@ -524,7 +584,9 @@
     "apply_url": "https://we.dji.com/zh-CN/position/detail?positionId=1801",
     "source_url": "https://we.dji.com/zh-CN/position/detail?positionId=1801",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 C/C++ 与实时操作系统；\n2、了解 IMU、气压计等常见传感器；\n3、有机器人或无人机项目经验者优先；\n4、动手能力强，能接受外场联调。"
+    "job_requirements": "1、熟悉 C/C++ 与实时操作系统；\n2、了解 IMU、气压计等常见传感器；\n3、有机器人或无人机项目经验者优先；\n4、动手能力强，能接受外场联调。",
+    "salary": "30K-55K·14薪",
+    "publication_date": "2026-12-16"
   },
   {
     "job_id": "dji_1802",
@@ -541,7 +603,9 @@
     "apply_url": "https://we.dji.com/zh-CN/position/detail?positionId=1802",
     "source_url": "https://we.dji.com/zh-CN/position/detail?positionId=1802",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉跟踪、防抖或 ISP 相关算法；\n2、有端侧部署与加速经验；\n3、具备扎实的图像处理基础；\n4、有消费电子影像经验者优先。"
+    "job_requirements": "1、熟悉跟踪、防抖或 ISP 相关算法；\n2、有端侧部署与加速经验；\n3、具备扎实的图像处理基础；\n4、有消费电子影像经验者优先。",
+    "salary": "35K-60K·14薪",
+    "publication_date": "2026-12-15"
   },
   {
     "job_id": "nio_1901",
@@ -558,7 +622,9 @@
     "apply_url": "https://nio.jobs.feishu.cn/index",
     "source_url": "https://nio.jobs.feishu.cn/index",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 BEV 感知或多传感器融合；\n2、有车端模型量产经验者优先；\n3、熟悉主流自动驾驶数据链路；\n4、有顶级会议论文或竞赛成绩者优先。"
+    "job_requirements": "1、熟悉 BEV 感知或多传感器融合；\n2、有车端模型量产经验者优先；\n3、熟悉主流自动驾驶数据链路；\n4、有顶级会议论文或竞赛成绩者优先。",
+    "salary": "40K-70K·14.5薪",
+    "publication_date": "2026-12-14"
   },
   {
     "job_id": "nio_1902",
@@ -575,7 +641,9 @@
     "apply_url": "https://nio.jobs.feishu.cn/index",
     "source_url": "https://nio.jobs.feishu.cn/index",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Spark 与数据仓库建模；\n2、有时序数据或物联网数据经验者优先；\n3、了解电池基础知识者加分；\n4、重视数据质量与口径管理。"
+    "job_requirements": "1、熟悉 Spark 与数据仓库建模；\n2、有时序数据或物联网数据经验者优先；\n3、了解电池基础知识者加分；\n4、重视数据质量与口径管理。",
+    "salary": "25K-40K·14.5薪",
+    "publication_date": "2026-12-13"
   },
   {
     "job_id": "xpeng_2001",
@@ -592,7 +660,9 @@
     "apply_url": "https://xiaopeng.jobs.feishu.cn/",
     "source_url": "https://xiaopeng.jobs.feishu.cn/",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉检测、分割与多目视觉；\n2、有自动驾驶量产项目经验者优先；\n3、熟悉数据闭环与模型迭代流程；\n4、结果导向，能适应快速迭代节奏。"
+    "job_requirements": "1、熟悉检测、分割与多目视觉；\n2、有自动驾驶量产项目经验者优先；\n3、熟悉数据闭环与模型迭代流程；\n4、结果导向，能适应快速迭代节奏。",
+    "salary": "40K-65K·15薪",
+    "publication_date": "2026-12-12"
   },
   {
     "job_id": "li_2101",
@@ -609,7 +679,9 @@
     "apply_url": "https://www.lixiang.com/employment/detail/2101",
     "source_url": "https://www.lixiang.com/employment/detail/2101",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Android 应用与 Framework 开发；\n2、有车机或大屏设备经验者优先；\n3、熟悉性能与稳定性优化手段；\n4、关注细节，重视用户体验。"
+    "job_requirements": "1、熟悉 Android 应用与 Framework 开发；\n2、有车机或大屏设备经验者优先；\n3、熟悉性能与稳定性优化手段；\n4、关注细节，重视用户体验。",
+    "salary": "30K-50K·14薪",
+    "publication_date": "2026-12-11"
   },
   {
     "job_id": "oppo_2201",
@@ -626,7 +698,9 @@
     "apply_url": "https://career.oppo.com/",
     "source_url": "https://career.oppo.com/",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉计算摄影或图像增强方向；\n2、有 RAW 域算法经验者优先；\n3、具备端侧部署优化经验；\n4、对影像效果有审美和追求。"
+    "job_requirements": "1、熟悉计算摄影或图像增强方向；\n2、有 RAW 域算法经验者优先；\n3、具备端侧部署优化经验；\n4、对影像效果有审美和追求。",
+    "salary": "30K-50K·14薪",
+    "publication_date": "2026-12-10"
   },
   {
     "job_id": "vivo_2301",
@@ -643,7 +717,9 @@
     "apply_url": "https://hr.vivo.com/",
     "source_url": "https://hr.vivo.com/",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Android Framework 与系统服务；\n2、有性能优化或功耗治理经验；\n3、熟悉 Systrace 等分析工具；\n4、有 ROM 或系统级开发经验者优先。"
+    "job_requirements": "1、熟悉 Android Framework 与系统服务；\n2、有性能优化或功耗治理经验；\n3、熟悉 Systrace 等分析工具；\n4、有 ROM 或系统级开发经验者优先。",
+    "salary": "25K-40K·15薪",
+    "publication_date": "2026-12-09"
   },
   {
     "job_id": "sensetime_2401",
@@ -660,7 +736,9 @@
     "apply_url": "https://www.sensetime.com/cn/join-us",
     "source_url": "https://www.sensetime.com/cn/join-us",
     "category": "社会招聘",
-    "job_requirements": "1、在 CVPR、ICCV、NeurIPS 等会议发表过论文；\n2、熟悉视觉基础模型与多模态学习；\n3、具备独立开展研究的能力；\n4、有开源项目或竞赛成绩者优先。"
+    "job_requirements": "1、在 CVPR、ICCV、NeurIPS 等会议发表过论文；\n2、熟悉视觉基础模型与多模态学习；\n3、具备独立开展研究的能力；\n4、有开源项目或竞赛成绩者优先。",
+    "salary": "45K-75K·14薪",
+    "publication_date": "2026-12-08"
   },
   {
     "job_id": "sensetime_2402",
@@ -677,7 +755,9 @@
     "apply_url": "https://www.sensetime.com/cn/join-us",
     "source_url": "https://www.sensetime.com/cn/join-us",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 K8s 与 GPU 集群调度；\n2、了解主流训练框架的运行机制；\n3、有训练平台或算力平台经验者优先；\n4、对效率和稳定性有极致追求。"
+    "job_requirements": "1、熟悉 K8s 与 GPU 集群调度；\n2、了解主流训练框架的运行机制；\n3、有训练平台或算力平台经验者优先；\n4、对效率和稳定性有极致追求。",
+    "salary": "35K-55K·14薪",
+    "publication_date": "2026-12-07"
   },
   {
     "job_id": "mihoyo_2501",
@@ -694,7 +774,9 @@
     "apply_url": "https://jobs.mihoyo.com/#/position/2501",
     "source_url": "https://jobs.mihoyo.com/#/position/2501",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Unity 与 C#，了解 C++ 更佳；\n2、有完整游戏项目开发经历；\n3、熟悉渲染或性能优化者优先；\n4、热爱游戏与二次元文化。"
+    "job_requirements": "1、熟悉 Unity 与 C#，了解 C++ 更佳；\n2、有完整游戏项目开发经历；\n3、熟悉渲染或性能优化者优先；\n4、热爱游戏与二次元文化。",
+    "salary": "30K-50K·16薪",
+    "publication_date": "2026-12-06"
   },
   {
     "job_id": "mihoyo_2502",
@@ -711,7 +793,9 @@
     "apply_url": "https://jobs.mihoyo.com/#/position/2502",
     "source_url": "https://jobs.mihoyo.com/#/position/2502",
     "category": "社会招聘",
-    "job_requirements": "1、扎实的图形学与数学基础；\n2、熟悉现代渲染 API 与管线；\n3、有卡通渲染或 NPR 经验者优先；\n4、有引擎或 TA 背景者优先。"
+    "job_requirements": "1、扎实的图形学与数学基础；\n2、熟悉现代渲染 API 与管线；\n3、有卡通渲染或 NPR 经验者优先；\n4、有引擎或 TA 背景者优先。",
+    "salary": "40K-65K·16薪",
+    "publication_date": "2026-12-05"
   },
   {
     "job_id": "shein_2601",
@@ -728,7 +812,9 @@
     "apply_url": "https://careers.shein.com/",
     "source_url": "https://careers.shein.com/",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Java 与微服务架构；\n2、有供应链或仓储系统经验者优先；\n3、熟悉 Kafka 等消息中间件；\n4、英语读写良好者优先。"
+    "job_requirements": "1、熟悉 Java 与微服务架构；\n2、有供应链或仓储系统经验者优先；\n3、熟悉 Kafka 等消息中间件；\n4、英语读写良好者优先。",
+    "salary": "25K-45K·15薪",
+    "publication_date": "2026-12-18"
   },
   {
     "job_id": "shopee_2701",
@@ -745,7 +831,8 @@
     "apply_url": "https://careers.shopee.sg/",
     "source_url": "https://careers.shopee.sg/",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Go 语言与常见中间件；\n2、有电商交易系统经验者优先；\n3、英文可作为工作语言；\n4、接受新加坡外派或远程协作。"
+    "job_requirements": "1、熟悉 Go 语言与常见中间件；\n2、有电商交易系统经验者优先；\n3、英文可作为工作语言；\n4、接受新加坡外派或远程协作。",
+    "publication_date": "2026-12-17"
   },
   {
     "job_id": "ke_2801",
@@ -762,7 +849,9 @@
     "apply_url": "https://campus.ke.com/",
     "source_url": "https://campus.ke.com/",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉数仓建模与 ETL 开发；\n2、熟悉 Spark 或 Flink；\n3、重视数据质量与血缘管理；\n4、有房产或本地生活数据经验者优先。"
+    "job_requirements": "1、熟悉数仓建模与 ETL 开发；\n2、熟悉 Spark 或 Flink；\n3、重视数据质量与血缘管理；\n4、有房产或本地生活数据经验者优先。",
+    "salary": "25K-40K·16薪",
+    "publication_date": "2026-12-16"
   },
   {
     "job_id": "amazon_2901",
@@ -779,7 +868,8 @@
     "apply_url": "https://www.amazon.jobs/en/jobs/2901",
     "source_url": "https://www.amazon.jobs/en/jobs/2901",
     "category": "社会招聘",
-    "job_requirements": "1、3+ years of professional software development experience;\n2、deep understanding of distributed systems fundamentals;\n3、experience operating large-scale services on call;\n4、strong written and verbal communication in English."
+    "job_requirements": "1、3+ years of professional software development experience;\n2、deep understanding of distributed systems fundamentals;\n3、experience operating large-scale services on call;\n4、strong written and verbal communication in English.",
+    "publication_date": "2026-12-15"
   },
   {
     "job_id": "amazon_2902",
@@ -796,7 +886,8 @@
     "apply_url": "https://www.amazon.jobs/en/jobs/2902",
     "source_url": "https://www.amazon.jobs/en/jobs/2902",
     "category": "社会招聘",
-    "job_requirements": "1、PhD or equivalent experience in NLP or speech;\n2、track record of publications or shipped models;\n3、hands-on experience with LLM fine-tuning;\n4、ability to move from prototype to production."
+    "job_requirements": "1、PhD or equivalent experience in NLP or speech;\n2、track record of publications or shipped models;\n3、hands-on experience with LLM fine-tuning;\n4、ability to move from prototype to production.",
+    "publication_date": "2026-12-14"
   },
   {
     "job_id": "microsoft_3001",
@@ -813,7 +904,8 @@
     "apply_url": "https://jobs.careers.microsoft.com/global/en/job/3001",
     "source_url": "https://jobs.careers.microsoft.com/global/en/job/3001",
     "category": "社会招聘",
-    "job_requirements": "1、2+ years of systems or cloud development experience;\n2、solid grasp of distributed systems and consensus basics;\n3、experience with live-site operations is a plus;\n4、fluent English communication skills."
+    "job_requirements": "1、2+ years of systems or cloud development experience;\n2、solid grasp of distributed systems and consensus basics;\n3、experience with live-site operations is a plus;\n4、fluent English communication skills.",
+    "publication_date": "2026-12-13"
   },
   {
     "job_id": "google_3101",
@@ -830,7 +922,8 @@
     "apply_url": "https://www.google.com/about/careers/applications/jobs/results/3101",
     "source_url": "https://www.google.com/about/careers/applications/jobs/results/3101",
     "category": "社会招聘",
-    "job_requirements": "1、strong C++ or Python development skills;\n2、experience with ML training or serving infrastructure;\n3、understanding of distributed systems at scale;\n4、English working proficiency."
+    "job_requirements": "1、strong C++ or Python development skills;\n2、experience with ML training or serving infrastructure;\n3、understanding of distributed systems at scale;\n4、English working proficiency.",
+    "publication_date": "2026-12-12"
   },
   {
     "job_id": "ctrip_3201",
@@ -847,7 +940,9 @@
     "apply_url": "https://job.ctrip.com/",
     "source_url": "https://job.ctrip.com/",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 Java 与常见中间件；\n2、有 OTA 或酒旅行业经验者优先；\n3、具备良好的线上问题排查能力；\n4、重视协作与代码质量。"
+    "job_requirements": "1、熟悉 Java 与常见中间件；\n2、有 OTA 或酒旅行业经验者优先；\n3、具备良好的线上问题排查能力；\n4、重视协作与代码质量。",
+    "salary": "25K-40K·15薪",
+    "publication_date": "2026-12-11"
   },
   {
     "job_id": "tencent_4105",
@@ -864,7 +959,9 @@
     "apply_url": "https://careers.tencent.com/jobdesc.html?postId=4105",
     "source_url": "https://careers.tencent.com/jobdesc.html?postId=4105",
     "category": "校园招聘",
-    "job_requirements": "1、扎实的计算机基础与编码能力；\n2、熟悉 Linux 与网络编程；\n3、有高并发系统实习经验者优先；\n4、对海量服务架构有兴趣。"
+    "job_requirements": "1、扎实的计算机基础与编码能力；\n2、熟悉 Linux 与网络编程；\n3、有高并发系统实习经验者优先；\n4、对海量服务架构有兴趣。",
+    "salary": "35K-60K·16薪",
+    "publication_date": "2026-12-10"
   },
   {
     "job_id": "bytedance_7305",
@@ -881,7 +978,9 @@
     "apply_url": "https://jobs.bytedance.com/zh/position/7305",
     "source_url": "https://jobs.bytedance.com/zh/position/7305",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉 vLLM、TensorRT-LLM 等推理框架；\n2、有 CUDA kernel 开发或模型量化经验；\n3、熟悉 GPU 体系结构与性能分析；\n4、有大规模推理服务优化经验者优先。"
+    "job_requirements": "1、熟悉 vLLM、TensorRT-LLM 等推理框架；\n2、有 CUDA kernel 开发或模型量化经验；\n3、熟悉 GPU 体系结构与性能分析；\n4、有大规模推理服务优化经验者优先。",
+    "salary": "50K-90K·15薪",
+    "publication_date": "2026-12-09"
   },
   {
     "job_id": "jd_7103",
@@ -898,7 +997,9 @@
     "apply_url": "https://zhaopin.jd.com/web/job/job_info_list/3",
     "source_url": "https://zhaopin.jd.com/web/job/job_info_list/3",
     "category": "校园招聘",
-    "job_requirements": "1、熟悉 Java 基础与常见框架；\n2、了解缓存与消息队列的使用场景；\n3、有电商项目实习经验者优先；\n4、学习能力强，抗压性好。"
+    "job_requirements": "1、熟悉 Java 基础与常见框架；\n2、了解缓存与消息队列的使用场景；\n3、有电商项目实习经验者优先；\n4、学习能力强，抗压性好。",
+    "salary": "25K-45K·16薪",
+    "publication_date": "2026-12-08"
   },
   {
     "job_id": "netease_8102",
@@ -915,6 +1016,58 @@
     "apply_url": "https://hr.163.com/job-detail.html?id=8102",
     "source_url": "https://hr.163.com/job-detail.html?id=8102",
     "category": "社会招聘",
-    "job_requirements": "1、熟悉推荐系统的经典模型；\n2、有音频或内容理解经验者优先；\n3、具备扎实的实验分析能力；\n4、热爱音乐产品。"
+    "job_requirements": "1、熟悉推荐系统的经典模型；\n2、有音频或内容理解经验者优先；\n3、具备扎实的实验分析能力；\n4、热爱音乐产品。",
+    "salary": "30K-50K·16薪",
+    "publication_date": "2026-12-07"
+  },
+  {
+    "category": "Engineering",
+    "location": "Remote",
+    "job_type": "Full-time",
+    "special_program": "",
+    "job_requirements": "3+ years of relevant experience; strong communication and ownership.",
+    "job_description": "Remote role with a distributed team. Build and operate production systems with strong testing and observability practices.",
+    "min_degree": "Bachelor",
+    "degree_priority": "Preferred",
+    "major_requirement_text": "Computer Science or related",
+    "remote": true,
+    "workplace_type": "remote",
+    "expiry_date": "2027-01-16",
+    "job_id": "HM_remote_fullstack_20261217",
+    "job_title": "远程全栈工程师",
+    "company_name": "RemoteCo",
+    "skill_tags": "Python , 4 , AI | React , 4 , AI | TypeScript , 3 , AI",
+    "apply_url": "https://example.com/jobs/remote-fullstack",
+    "source_url": "https://example.com/jobs/remote-fullstack",
+    "job_level1": "技术",
+    "job_level2": "全栈工程师",
+    "salary": "USD 48000-60000 annual",
+    "publication_date": "2026-12-17",
+    "seniority": "Mid-level"
+  },
+  {
+    "category": "Engineering",
+    "location": "Remote",
+    "job_type": "Full-time",
+    "special_program": "",
+    "job_requirements": "3+ years of relevant experience; strong communication and ownership.",
+    "job_description": "Remote role with a distributed team. Build and operate production systems with strong testing and observability practices.",
+    "min_degree": "Bachelor",
+    "degree_priority": "Preferred",
+    "major_requirement_text": "Computer Science or related",
+    "remote": true,
+    "workplace_type": "remote",
+    "expiry_date": "2027-01-16",
+    "job_id": "HM_remote_go_20261215",
+    "job_title": "远程后端工程师（Go）",
+    "company_name": "RemoteLab",
+    "skill_tags": "Go , 4 , AI | Kubernetes , 4 , AI | PostgreSQL , 3 , AI",
+    "apply_url": "https://example.com/jobs/remote-go",
+    "source_url": "https://example.com/jobs/remote-go",
+    "job_level1": "技术",
+    "job_level2": "后端工程师",
+    "salary": "USD 60000-80000 annual",
+    "publication_date": "2026-12-15",
+    "seniority": "Senior"
   }
 ]

@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Search, MapPin, DollarSign, CheckCircle2, ChevronLeft, ChevronRight, MessageSquare, Bookmark, BookmarkCheck } from 'lucide-react';
+import { Search, MapPin, DollarSign, CheckCircle2, ChevronLeft, ChevronRight, MessageSquare, Bookmark, BookmarkCheck, Calendar } from 'lucide-react';
 import { JobPosition } from '../types';
 import { getJobs, simulateJobMatching } from '../lib/mockApi';
 import { getApplications, removeApplication, setApplicationStatus } from '../lib/applicationsApi';
+import { filterJobs, sortJobs, type JobSort, type PostedWithin } from '../lib/jobFilters';
 
 const ITEMS_PER_PAGE = 4;
 
@@ -20,6 +21,9 @@ export default function JobsPage({ onStartInterview }: JobsPageProps) {
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
+  const [remoteOnly, setRemoteOnly] = useState(false);
+  const [postedWithin, setPostedWithin] = useState<PostedWithin>('any');
+  const [sortBy, setSortBy] = useState<JobSort>('match');
   const [resumeId, setResumeId] = useState<string | null>(null);
   const [trackedIds, setTrackedIds] = useState<Set<string>>(new Set());
 
@@ -53,42 +57,14 @@ export default function JobsPage({ onStartInterview }: JobsPageProps) {
   }, []);
 
   const applyFiltersAndSort = useCallback((jobsToFilter: JobPosition[], scores: Record<string, number>) => {
-    let filtered = [...jobsToFilter];
-
-    if (selectedKeywords.length > 0) {
-      filtered = filtered.filter(job =>
-        selectedKeywords.every(keyword =>
-          job.required_skills.some(skill =>
-            skill.toLowerCase().includes(keyword.toLowerCase())
-          )
-        )
-      );
-    }
-
-    if (searchQuery) {
-      filtered = filtered.filter(job =>
-        job.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.company.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.description.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-    }
-    
-    // 按照匹配度排序：按匹配分数排序（降序）
-    filtered = filtered.sort((a, b) => {
-      const scoreA = scores[a.id] || 0;
-      const scoreB = scores[b.id] || 0;
-      
-      // 如果没有匹配分数，保持原顺序
-      if (scoreA === 0 && scoreB === 0) {
-        return 0;
-      }
-      
-      // 按匹配分数排序（降序）
-      return scoreB - scoreA;
+    const filtered = filterJobs(jobsToFilter, {
+      selectedKeywords,
+      searchQuery,
+      remoteOnly,
+      postedWithin,
     });
-
-    setFilteredJobs(filtered);
-  }, [searchQuery, selectedKeywords]);
+    setFilteredJobs(sortJobs(filtered, scores, sortBy));
+  }, [remoteOnly, postedWithin, searchQuery, selectedKeywords, sortBy]);
 
   const loadMatchScores = useCallback(async () => {
     if (!resumeId) return;
@@ -145,6 +121,10 @@ export default function JobsPage({ onStartInterview }: JobsPageProps) {
     // 使用当前的matchScores进行排序
     applyFiltersAndSort(jobs, matchScores);
   }, [jobs, matchScores, applyFiltersAndSort]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedKeywords, remoteOnly, postedWithin, sortBy]);
 
   useEffect(() => {
     if (resumeId && jobs.length > 0) {
@@ -287,6 +267,41 @@ export default function JobsPage({ onStartInterview }: JobsPageProps) {
               )}
             </div>
           </div>
+
+          <div className="mt-6 pt-4 border-t border-gray-100 flex flex-wrap items-center gap-6">
+            <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={remoteOnly}
+                onChange={(e) => setRemoteOnly(e.target.checked)}
+                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              />
+              只看远程
+            </label>
+            <label className="flex items-center gap-2 text-sm text-gray-700">
+              发布时间
+              <select
+                value={postedWithin}
+                onChange={(e) => setPostedWithin(e.target.value as PostedWithin)}
+                className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="any">不限</option>
+                <option value="7">近 7 天</option>
+                <option value="30">近 30 天</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-2 text-sm text-gray-700">
+              排序
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as JobSort)}
+                className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="match">匹配度优先</option>
+                <option value="newest">最新发布</option>
+              </select>
+            </label>
+          </div>
         </div>
 
         <div className="mb-4 flex items-center justify-between">
@@ -332,6 +347,17 @@ export default function JobsPage({ onStartInterview }: JobsPageProps) {
                     <DollarSign className="w-4 h-4" />
                     <span>{job.salary_range}</span>
                   </div>
+                  {job.posted_date && (
+                    <div className="flex items-center space-x-1">
+                      <Calendar className="w-4 h-4" />
+                      <span>{job.posted_date}</span>
+                    </div>
+                  )}
+                  {job.remote && (
+                    <span className="px-2 py-0.5 rounded-full bg-green-50 text-green-700 text-xs font-medium">
+                      远程
+                    </span>
+                  )}
                 </div>
 
                 <div>
