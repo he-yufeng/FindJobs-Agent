@@ -79,12 +79,12 @@ def _export_full_csv() -> None:
         logger.warning(f"   - 回写全量 CSV 失败（不影响 jobs.db）: {exc}")
 
 
-def step1_crawl_jobs(companies: Optional[List[str]] = None, freehire: Optional[Dict[str, Any]] = None, remotive: Optional[Dict[str, Any]] = None, ashby: Optional[Dict[str, Any]] = None, sources: Optional[List] = None, incremental: bool = False, greenhouse: Optional[Dict[str, Any]] = None, lever: Optional[Dict[str, Any]] = None, smartrecruiters: Optional[Dict[str, Any]] = None, meituan: Optional[Dict[str, Any]] = None, arbeitnow: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+def step1_crawl_jobs(companies: Optional[List[str]] = None, freehire: Optional[Dict[str, Any]] = None, remotive: Optional[Dict[str, Any]] = None, ashby: Optional[Dict[str, Any]] = None, sources: Optional[List] = None, incremental: bool = False, greenhouse: Optional[Dict[str, Any]] = None, lever: Optional[Dict[str, Any]] = None, smartrecruiters: Optional[Dict[str, Any]] = None, meituan: Optional[Dict[str, Any]] = None, arbeitnow: Optional[Dict[str, Any]] = None, himalayas: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
     步骤1: 爬取原始岗位数据
 
     数据源走 JobSource 注册表（findjobs/job_source.py）：默认公司爬虫组，
-    配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan/arbeitnow 时追加聚合源；传 sources 可整体替换（用户自定义源）。
+    配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan/arbeitnow/himalayas 时追加聚合源；传 sources 可整体替换（用户自定义源）。
 
     incremental=True 时按 jobs.db 的已见账本过滤：每个源拉到的岗位里，
     之前爬过的不再进入后续分析（也不重复占 LLM 预算），只把新岗位写进
@@ -99,7 +99,7 @@ def step1_crawl_jobs(companies: Optional[List[str]] = None, freehire: Optional[D
     active = sources if sources is not None else job_source_mod.all_sources(
         companies=companies, freehire=freehire, remotive=remotive, ashby=ashby,
         greenhouse=greenhouse, lever=lever, smartrecruiters=smartrecruiters,
-        meituan=meituan, arbeitnow=arbeitnow, root=ROOT_DIR
+        meituan=meituan, arbeitnow=arbeitnow, himalayas=himalayas, root=ROOT_DIR
     )
 
     db_path = ROOT_DIR / 'jobs.db'
@@ -395,6 +395,7 @@ def main():
   python pipeline.py --lever --lever-companies palantir,spotify  # 再拉 Lever 招聘板
   python pipeline.py --meituan --meituan-max 100  # 再拉美团公开 JSON 源（免浏览器）
   python pipeline.py --arbeitnow --arbeitnow-max 100  # 再拉 Arbeitnow 公开 JSON 岗位源
+  python pipeline.py --himalayas --himalayas-max 100  # 再拉 Himalayas 公开远程岗位源
         """
     )
 
@@ -460,6 +461,10 @@ def main():
                         help='同时拉取 Arbeitnow 公开 JSON 岗位源（免 key，默认关闭）')
     parser.add_argument('--arbeitnow-max', type=int, default=300,
                         help='Arbeitnow 源最大岗位数')
+    parser.add_argument('--himalayas', action='store_true',
+                        help='同时拉取 Himalayas 公开远程岗位源（免 key，默认关闭）')
+    parser.add_argument('--himalayas-max', type=int, default=300,
+                        help='Himalayas 源最大岗位数')
     parser.add_argument('--incremental', action='store_true',
                         help='增量爬取：jobs.db 已见账本里的岗位不再进入分析和 LLM 预算，'
                              '支持早停的源会提前收工；默认仍全量爬取')
@@ -514,6 +519,9 @@ def main():
     arbeitnow_opts = None
     if args.arbeitnow:
         arbeitnow_opts = {'max_jobs': args.arbeitnow_max}
+    himalayas_opts = None
+    if args.himalayas:
+        himalayas_opts = {'max_jobs': args.himalayas_max}
 
     print_banner("岗位数据处理流水线")
     
@@ -538,13 +546,15 @@ def main():
         # 只爬取
         step1_crawl_jobs(args.companies, freehire=freehire_opts, remotive=remotive_opts,
                          ashby=ashby_opts, greenhouse=greenhouse_opts, lever=lever_opts, smartrecruiters=smartrecruiters_opts,
-                         meituan=meituan_opts, arbeitnow=arbeitnow_opts, incremental=args.incremental)
+                         meituan=meituan_opts, arbeitnow=arbeitnow_opts,
+                         himalayas=himalayas_opts, incremental=args.incremental)
     else:
         # 完整流程
         result1 = step1_crawl_jobs(args.companies, freehire=freehire_opts, remotive=remotive_opts,
                                    ashby=ashby_opts, greenhouse=greenhouse_opts, lever=lever_opts,
                                    smartrecruiters=smartrecruiters_opts, meituan=meituan_opts,
-                                   arbeitnow=arbeitnow_opts, incremental=args.incremental)
+                                   arbeitnow=arbeitnow_opts, himalayas=himalayas_opts,
+                                   incremental=args.incremental)
         if result1['success'] and args.incremental and result1.get('count') == 0:
             logger.info("没有新岗位，跳过分析和导出（jobs.db 未变化）")
             return
