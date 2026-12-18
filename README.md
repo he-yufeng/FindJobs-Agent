@@ -190,6 +190,13 @@ findjobs --arbeitnow --arbeitnow-max 100
 python -m findjobs.arbeitnow_source -m 50
 ```
 
+A ninth bundled source, **Himalayas**, reads the key-less public remote-job API with `nextCursor` pagination (20 rows per page; the opaque cursor is sent back unchanged). Each row already carries the company, title, HTML description, salary range and period, seniority, location and timezone restrictions, categories, publication and expiry dates, apply URL and canonical `guid`, so it needs no detail hydration. Repeated pages or cursors stop paging instead of looping. It is off by default:
+
+```bash
+findjobs --himalayas --himalayas-max 100
+python -m findjobs.himalayas_source -m 50
+```
+
 Filter vocabularies are read from `/api/v1/jobs/facets` at runtime instead of being hardcoded.
 
 ### Job data sources
@@ -213,6 +220,7 @@ Last full verification 2026-10-13 (`python scripts/verify_crawlers_v2.py` reruns
 | SmartRecruiters board | `api.smartrecruiters.com/v1/companies/{company}/postings` | key-less paginated Postings API plus per-job detail hydration; full JD, qualifications, released date, workplace type and apply URL. Opt in with `--smartrecruiters` (plus `--smartrecruiters-companies`); verified live 2026-12-17 with one real posting |
 | Meituan (美团) | `zhaopin.meituan.com/api/official/job/getJobList` | key-less public JSON API with nested `page` pagination; each row includes duties, requirements, cities and job family. Opt in with `--meituan` (plus `--meituan-max`), no browser required; verified live 2026-12-17 with 3,460 listed postings |
 | Arbeitnow | `arbeitnow.com/api/job-board-api` | key-less public JSON job board API with `page` pagination (300 rows per page); full JD cleaned from HTML, tags, job types, remote flag, location and apply link included. Opt in with `--arbeitnow` (plus `--arbeitnow-max`); verified live 2026-12-18 with 300 rows on page 1 and a next-page link |
+| Himalayas | `himalayas.app/jobs/api` | key-less public remote-job JSON API with `nextCursor` pagination (20 rows per page); full JD cleaned from HTML, salary range and period, seniority, categories, location and timezone restrictions, publish/expiry dates and apply link included. Opt in with `--himalayas` (plus `--himalayas-max`), verified live 2026-12-18 with 25 unique jobs across two cursor pages |
 
 `data/latest_jobs.json` holds the latest snapshot: 1,180 postings across these four (refreshed 2026-09-24), committed so the pipeline has real data to chew on without a fresh crawl. `data/latest_enriched.jsonl` is the same set after LLM analysis (degree, major requirement, scored skill tags, job family), so the site and the matcher work out of the box with zero API spend.
 

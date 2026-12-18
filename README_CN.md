@@ -190,6 +190,13 @@ findjobs --arbeitnow --arbeitnow-max 100
 python -m findjobs.arbeitnow_source -m 50
 ```
 
+第九个内置源 **Himalayas** 读取免 key 的公开远程岗位 JSON API，按 `nextCursor` 游标分页（每页最多 20 条，响应里的不透明游标原样带回）；每条岗位自带公司、标题、HTML 描述、薪资范围与周期、资历、地点和时区限制、分类、发布与过期时间、申请链接和规范 `guid`，无需详情补齐。重复页或重复游标会立即停止翻页，不会死循环；默认关闭：
+
+```bash
+findjobs --himalayas --himalayas-max 100
+python -m findjobs.himalayas_source -m 50
+```
+
 筛选词表（技能 slug、国家码、枚举值）运行时从 `/api/v1/jobs/facets` 拉取，代码里不硬编码。
 
 ### 岗位数据来源
@@ -213,6 +220,7 @@ python -m findjobs.arbeitnow_source -m 50
 | SmartRecruiters 招聘板 | `api.smartrecruiters.com/v1/companies/{company}/postings` | 免 key 分页 Postings API 加逐岗详情补齐，返回完整 JD、任职要求、发布日期、工作方式与申请链接。`--smartrecruiters` 开启并配 `--smartrecruiters-companies`，2026-12-17 实测在线 |
 | 美团 | `zhaopin.meituan.com/api/official/job/getJobList` | 免 key 公开招聘 JSON API，嵌套 `page` 分页；每条岗位含职责、任职要求、城市和岗位族。`--meituan` 开启并配 `--meituan-max`，无需浏览器，2026-12-17 实测在线（3,460 条在招） |
 | Arbeitnow | `arbeitnow.com/api/job-board-api` | 免 key 公开 JSON 岗位 API，按 `page` 分页（每页 300 条）；自带清洗后的完整 JD、标签、岗位类型、远程标记、地点与申请链接。`--arbeitnow` 开启并配 `--arbeitnow-max`，2026-12-18 实测在线（首页 300 条且有下一页） |
+| Himalayas | `himalayas.app/jobs/api` | 免 key 公开远程岗位 JSON API，按 `nextCursor` 游标分页（每页最多 20 条）；自带清洗后的完整 JD、薪资范围与周期、资历、分类、地点/时区限制、发布/过期时间与申请链接。`--himalayas` 开启并配 `--himalayas-max`，2026-12-18 实测在线（两页游标共 25 条且无重复） |
 
 `data/latest_jobs.json` 是最近一次抓取的快照，共 1,180 条岗位（以上 4 家，2026-09-24 刷新），已提交进仓库，不重新爬也有真实数据可跑。`data/latest_enriched.jsonl` 是同一批岗位跑完 LLM 分析的结果（学历、专业要求、带评分的技能标签、岗位族分类），网站和匹配开箱即用，零 API 花费。
 
