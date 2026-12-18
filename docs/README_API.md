@@ -36,6 +36,10 @@ python -m findjobs.api_server
 | PUT | `/api/applications/<job_id>` | 标记或更新投递状态，请求体 `{"status": "...", "note": "...", "follow_up_at": "YYYY-MM-DD"}`；`follow_up_at` 可省略或设为 `null` |
 | DELETE | `/api/applications/<job_id>` | 从看板移除一个岗位 |
 
+## 岗位元数据字段
+
+`GET /api/jobs` 的每个岗位包含从源适配器归一的结构化字段：`salary_range`（来自 `salary`，缺失时回退 `面议`）、`posted_date`（`publication_date` 的日期部分，缺失为空串）、`publication_date`、`expiry_date`、`remote`（布尔）、`workplace_type` 与 `seniority`。旧版岗位没有这些字段时保持向后兼容；`jobs.db` 首次读取会自动补齐新列，CSV/JSON 回退路径同样保留这些字段。
+
 ## 投递跟进日期
 
 `follow_up_at` 是可选的本地日历日期，严格使用 `YYYY-MM-DD`，不表示具体时间或时区。旧版 PUT 请求省略该字段时会保留原日期；传 `null` 或空字符串会清除。非法日期返回 400，且不覆盖原状态、备注或日期。`due=overdue` 按服务器当天之前的日期筛选，`due=today` 只保留服务器当天到期的岗位，其他筛选值同样返回 400。

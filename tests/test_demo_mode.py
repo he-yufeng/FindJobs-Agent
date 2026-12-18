@@ -265,3 +265,13 @@ def test_stub_evaluation_scales_with_answer_substance():
     assert score("我做过一个推荐系统项目，负责特征工程和模型训练。") == 2
     assert score("详细。" * 30) == 3
     assert score("详细。" * 100) == 5
+
+
+def test_demo_jobs_expose_structured_metadata(demo_client):
+    body = demo_client.get("/api/jobs").get_json()
+    jobs = body["jobs"]
+    assert any(job["remote"] for job in jobs)
+    assert any(job["salary_range"] != "面议" for job in jobs)
+    assert any(job["posted_date"] for job in jobs)
+    remote = next(job for job in jobs if job["remote"])
+    assert remote["workplace_type"] == "remote"
