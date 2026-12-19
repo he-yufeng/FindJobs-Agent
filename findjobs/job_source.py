@@ -367,6 +367,25 @@ class RemoteOkJobSource:
         ).fetch()
 
 
+class JobicyJobSource:
+    """Jobicy 公开远程岗位源（免 key cursor 分页 API，进程内调用）。"""
+
+    name = 'jobicy'
+
+    def __init__(self, options: Optional[Dict[str, Any]] = None, root: Optional[Path] = None):
+        self.options = dict(options or {})
+        self.root = Path(root) if root else ROOT_DIR
+
+    def fetch(self) -> List[Dict[str, Any]]:
+        from findjobs.jobicy_source import JobicyApiSource
+
+        options = self.options
+        logger.info(f"jobicy 源: max={options.get('max_jobs') or 300}")
+        return JobicyApiSource(
+            limit=options.get('max_jobs') or 300,
+        ).fetch()
+
+
 def job_key(job: Dict[str, Any]) -> str:
     """稳定身份键：`公司|job_id`（无 job_id 时 `公司|标题|地点`）。
 
@@ -403,8 +422,9 @@ def default_sources(
     arbeitnow: Optional[Dict[str, Any]] = None,
     himalayas: Optional[Dict[str, Any]] = None,
     remoteok: Optional[Dict[str, Any]] = None,
+    jobicy: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
-    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan/arbeitnow/himalayas/remoteok 时追加聚合源。"""
+    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan/arbeitnow/himalayas/remoteok/jobicy 时追加聚合源。"""
     sources: List[JobSource] = [CompanyCrawlerSource(companies, root=root)]
     if freehire:
         sources.append(FreehireApiSource(freehire, root=root))
@@ -426,6 +446,8 @@ def default_sources(
         sources.append(HimalayasJobSource(himalayas, root=root))
     if remoteok:
         sources.append(RemoteOkJobSource(remoteok, root=root))
+    if jobicy:
+        sources.append(JobicyJobSource(jobicy, root=root))
     return sources
 
 
@@ -450,11 +472,13 @@ def all_sources(
     arbeitnow: Optional[Dict[str, Any]] = None,
     himalayas: Optional[Dict[str, Any]] = None,
     remoteok: Optional[Dict[str, Any]] = None,
+    jobicy: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
     """默认注册表 + 用户注册的所有源。"""
     return default_sources(
         companies=companies, freehire=freehire, remotive=remotive,
         ashby=ashby, greenhouse=greenhouse, lever=lever,
         smartrecruiters=smartrecruiters, meituan=meituan,
-        arbeitnow=arbeitnow, himalayas=himalayas, remoteok=remoteok, root=root
+        arbeitnow=arbeitnow, himalayas=himalayas, remoteok=remoteok,
+        jobicy=jobicy, root=root
     ) + list(_registered)
