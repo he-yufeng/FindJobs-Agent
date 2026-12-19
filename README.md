@@ -205,6 +205,13 @@ findjobs --remoteok --remoteok-max 100
 python -m findjobs.remoteok_source -m 50
 ```
 
+An eleventh bundled source, **Jobicy**, reads the key-less public remote-job API at `jobicy.com/api/jobs` with `count` (up to 50 rows per page) and opaque `nextCursor` pagination. Each row carries the company, title, HTML description, industry, job types and level, location, publication and expiry dates, salary range and period, and the Jobicy job URL, so it needs no detail hydration. Following Jobicy's API notice, the adapter credits Jobicy and keeps both `source_url` and `apply_url` pointing at the job URL from the feed. Repeated pages or cursors stop paging instead of looping. It is off by default:
+
+```bash
+findjobs --jobicy --jobicy-max 100
+python -m findjobs.jobicy_source -m 50
+```
+
 Filter vocabularies are read from `/api/v1/jobs/facets` at runtime instead of being hardcoded.
 
 ### Job data sources
@@ -230,6 +237,7 @@ Last full verification 2026-10-13 (`python scripts/verify_crawlers_v2.py` reruns
 | Arbeitnow | `arbeitnow.com/api/job-board-api` | key-less public JSON job board API with `page` pagination (300 rows per page); full JD cleaned from HTML, tags, job types, remote flag, location and apply link included. Opt in with `--arbeitnow` (plus `--arbeitnow-max`); verified live 2026-12-18 with 300 rows on page 1 and a next-page link |
 | Himalayas | `himalayas.app/jobs/api` | key-less public remote-job JSON API with `nextCursor` pagination (20 rows per page); full JD cleaned from HTML, salary range and period, seniority, categories, location and timezone restrictions, publish/expiry dates and apply link included. Opt in with `--himalayas` (plus `--himalayas-max`), verified live 2026-12-18 with 25 unique jobs across two cursor pages |
 | Remote OK | `remoteok.com/api` | key-less public remote-job JSON list; first entry is the terms notice, job rows include company, title, HTML description, location, tags, salary range, publish date and Remote OK apply URL. Opt in with `--remoteok` (plus `--remoteok-max`), verified live 2026-12-18 |
+| Jobicy | `jobicy.com/api/jobs` | key-less public remote-job JSON API with `count` and `nextCursor` pagination (up to 50 rows per page); company, title, HTML description, industry, job types and level, location, salary range and period, publish/expiry dates and Jobicy job URL included. Opt in with `--jobicy` (plus `--jobicy-max`), verified live 2026-12-19 |
 
 `data/latest_jobs.json` holds the latest snapshot: 1,180 postings across these four (refreshed 2026-09-24), committed so the pipeline has real data to chew on without a fresh crawl. `data/latest_enriched.jsonl` is the same set after LLM analysis (degree, major requirement, scored skill tags, job family), so the site and the matcher work out of the box with zero API spend.
 

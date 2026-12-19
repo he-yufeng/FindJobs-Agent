@@ -205,6 +205,13 @@ findjobs --remoteok --remoteok-max 100
 python -m findjobs.remoteok_source -m 50
 ```
 
+第十一个内置源 **Jobicy** 读取免 key 的公开远程岗位 JSON API `jobicy.com/api/jobs`，按 `count`（每页最多 50 条）和不透明的 `nextCursor` 游标分页。每条岗位自带公司、标题、HTML 描述、行业、岗位类型与职级、地点、发布与过期日期、薪资范围与周期和 Jobicy 岗位链接，无需详情补齐。按照 Jobicy API 的 friendly notice，适配器明确署名 Jobicy，并把 `source_url` 和 `apply_url` 都指向 feed 提供的岗位原链接。重复页或重复游标会立即停止翻页，不会死循环；默认关闭：
+
+```bash
+findjobs --jobicy --jobicy-max 100
+python -m findjobs.jobicy_source -m 50
+```
+
 筛选词表（技能 slug、国家码、枚举值）运行时从 `/api/v1/jobs/facets` 拉取，代码里不硬编码。
 
 ### 岗位数据来源
@@ -230,6 +237,7 @@ python -m findjobs.remoteok_source -m 50
 | Arbeitnow | `arbeitnow.com/api/job-board-api` | 免 key 公开 JSON 岗位 API，按 `page` 分页（每页 300 条）；自带清洗后的完整 JD、标签、岗位类型、远程标记、地点与申请链接。`--arbeitnow` 开启并配 `--arbeitnow-max`，2026-12-18 实测在线（首页 300 条且有下一页） |
 | Himalayas | `himalayas.app/jobs/api` | 免 key 公开远程岗位 JSON API，按 `nextCursor` 游标分页（每页最多 20 条）；自带清洗后的完整 JD、薪资范围与周期、资历、分类、地点/时区限制、发布/过期时间与申请链接。`--himalayas` 开启并配 `--himalayas-max`，2026-12-18 实测在线（两页游标共 25 条且无重复） |
 | Remote OK | `remoteok.com/api` | 免 key 公开远程岗位 JSON 列表；首条是条款说明，岗位含公司、标题、HTML 描述、地点、标签、薪资范围、发布日期与 Remote OK 申请链接。`--remoteok` 开启并配 `--remoteok-max`，2026-12-18 实测在线 |
+| Jobicy | `jobicy.com/api/jobs` | 免 key 公开远程岗位 JSON API，按 `count` 与 `nextCursor` 游标分页（每页最多 50 条）；自带公司、标题、HTML 描述、行业、岗位类型与职级、地点、薪资范围与周期、发布/过期日期和 Jobicy 岗位链接。`--jobicy` 开启并配 `--jobicy-max`，2026-12-19 实测在线 |
 
 `data/latest_jobs.json` 是最近一次抓取的快照，共 1,180 条岗位（以上 4 家，2026-09-24 刷新），已提交进仓库，不重新爬也有真实数据可跑。`data/latest_enriched.jsonl` 是同一批岗位跑完 LLM 分析的结果（学历、专业要求、带评分的技能标签、岗位族分类），网站和匹配开箱即用，零 API 花费。
 
