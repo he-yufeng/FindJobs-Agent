@@ -212,6 +212,13 @@ findjobs --jobicy --jobicy-max 100
 python -m findjobs.jobicy_source -m 50
 ```
 
+A twelfth bundled source, **We Work Remotely**, reads the key-less public RSS feed at `weworkremotely.com/remote-jobs.rss` (latest 100 items, no pagination; repeated guids are skipped). Each item carries the company and job title separated by the first colon, region/state/country, skills, category, employment type, an HTML description, publish and expiry dates, a canonical job URL and a logo URL, so it needs no detail hydration. The adapter marks every row remote, strips the HTML description to plain text, credits We Work Remotely by keeping both `source_url` and `apply_url` on the canonical job URL, and stops at the configured limit. It is off by default:
+
+```bash
+findjobs --weworkremotely --weworkremotely-max 100
+python -m findjobs.weworkremotely_source -m 50
+```
+
 Filter vocabularies are read from `/api/v1/jobs/facets` at runtime instead of being hardcoded.
 
 ### Job data sources
@@ -238,6 +245,7 @@ Last full verification 2026-10-13 (`python scripts/verify_crawlers_v2.py` reruns
 | Himalayas | `himalayas.app/jobs/api` | key-less public remote-job JSON API with `nextCursor` pagination (20 rows per page); full JD cleaned from HTML, salary range and period, seniority, categories, location and timezone restrictions, publish/expiry dates and apply link included. Opt in with `--himalayas` (plus `--himalayas-max`), verified live 2026-12-18 with 25 unique jobs across two cursor pages |
 | Remote OK | `remoteok.com/api` | key-less public remote-job JSON list; first entry is the terms notice, job rows include company, title, HTML description, location, tags, salary range, publish date and Remote OK apply URL. Opt in with `--remoteok` (plus `--remoteok-max`), verified live 2026-12-18 |
 | Jobicy | `jobicy.com/api/jobs` | key-less public remote-job JSON API with `count` and `nextCursor` pagination (up to 50 rows per page); company, title, HTML description, industry, job types and level, location, salary range and period, publish/expiry dates and Jobicy job URL included. Opt in with `--jobicy` (plus `--jobicy-max`), verified live 2026-12-19 |
+| We Work Remotely | `weworkremotely.com/remote-jobs.rss` | key-less public remote-job RSS feed (latest 100 items, no pagination); company and title split on the first colon, region/state/country, skills, category, type, HTML description cleaned to text, publish/expiry dates, logo and canonical job URL included. Opt in with `--weworkremotely` (plus `--weworkremotely-max`), verified live 2026-12-19 with 99 unique jobs from 100 items (one repeated guid skipped) |
 
 `data/latest_jobs.json` holds the latest snapshot: 1,180 postings across these four (refreshed 2026-09-24), committed so the pipeline has real data to chew on without a fresh crawl. `data/latest_enriched.jsonl` is the same set after LLM analysis (degree, major requirement, scored skill tags, job family), so the site and the matcher work out of the box with zero API spend.
 
