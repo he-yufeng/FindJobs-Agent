@@ -424,6 +424,25 @@ class WorkingNomadsJobSource:
         ).fetch()
 
 
+class LandingJobsJobSource:
+    """Landing.jobs 公开岗位源（offset 分页 JSON，免 key，进程内调用）。"""
+
+    name = 'landingjobs'
+
+    def __init__(self, options: Optional[Dict[str, Any]] = None, root: Optional[Path] = None):
+        self.options = dict(options or {})
+        self.root = Path(root) if root else ROOT_DIR
+
+    def fetch(self) -> List[Dict[str, Any]]:
+        from findjobs.landingjobs_source import LandingJobsApiSource
+
+        options = self.options
+        logger.info(f"landingjobs 源: max={options.get('max_jobs') or 300}")
+        return LandingJobsApiSource(
+            limit=options.get('max_jobs') or 300,
+        ).fetch()
+
+
 def job_key(job: Dict[str, Any]) -> str:
     """稳定身份键：`公司|job_id`（无 job_id 时 `公司|标题|地点`）。
 
@@ -463,8 +482,9 @@ def default_sources(
     jobicy: Optional[Dict[str, Any]] = None,
     weworkremotely: Optional[Dict[str, Any]] = None,
     workingnomads: Optional[Dict[str, Any]] = None,
+    landingjobs: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
-    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan/arbeitnow/himalayas/remoteok/jobicy/weworkremotely/workingnomads 时追加聚合源。"""
+    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan/arbeitnow/himalayas/remoteok/jobicy/weworkremotely/workingnomads/landingjobs 时追加聚合源。"""
     sources: List[JobSource] = [CompanyCrawlerSource(companies, root=root)]
     if freehire:
         sources.append(FreehireApiSource(freehire, root=root))
@@ -492,6 +512,8 @@ def default_sources(
         sources.append(WeWorkRemotelyJobSource(weworkremotely, root=root))
     if workingnomads:
         sources.append(WorkingNomadsJobSource(workingnomads, root=root))
+    if landingjobs:
+        sources.append(LandingJobsJobSource(landingjobs, root=root))
     return sources
 
 
@@ -519,6 +541,7 @@ def all_sources(
     jobicy: Optional[Dict[str, Any]] = None,
     weworkremotely: Optional[Dict[str, Any]] = None,
     workingnomads: Optional[Dict[str, Any]] = None,
+    landingjobs: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
     """默认注册表 + 用户注册的所有源。"""
     return default_sources(
@@ -527,5 +550,5 @@ def all_sources(
         smartrecruiters=smartrecruiters, meituan=meituan,
         arbeitnow=arbeitnow, himalayas=himalayas, remoteok=remoteok,
         jobicy=jobicy, weworkremotely=weworkremotely,
-        workingnomads=workingnomads, root=root
+        workingnomads=workingnomads, landingjobs=landingjobs, root=root
     ) + list(_registered)

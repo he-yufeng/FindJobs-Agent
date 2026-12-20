@@ -10,6 +10,7 @@ import findjobs.api_server as api_server
 import findjobs.storage as storage
 from findjobs.arbeitnow_source import ArbeitnowApiSource
 from findjobs.himalayas_source import HimalayasApiSource
+from findjobs.landingjobs_source import LandingJobsApiSource
 
 
 def _row(i: int) -> dict:
@@ -182,6 +183,35 @@ def test_arbeitnow_metadata_roundtrips_through_storage_and_api(api, tmp_path):
     assert payload["posted_date"] == "2026-12-17"
     assert payload["remote"] is True
     assert payload["salary_range"] == "面议"
+
+
+def test_landingjobs_metadata_roundtrips_through_storage_and_api(api, tmp_path):
+    raw = {
+        "id": 19066,
+        "title": "Senior Backend Engineer",
+        "role_description": "<p>Build APIs</p>",
+        "main_requirements": "<p>Python and SQL</p>",
+        "remote": True,
+        "type": "Full-time",
+        "tags": ["Python", "SQL"],
+        "currency_code": "EUR",
+        "gross_salary_low": 50000,
+        "gross_salary_high": 67000,
+        "published_at": "2026-12-18T01:00:00Z",
+        "expires_at": "2027-03-02",
+        "url": "https://landing.jobs/at/inscale/senior-backend-engineer",
+        "locations": [{"city": "Lisbon", "country_code": "PT"}],
+    }
+    job = LandingJobsApiSource._normalize(raw)
+    storage.upsert_jobs(tmp_path / "jobs.db", [job])
+
+    payload = api.get("/api/jobs").get_json()["jobs"][0]
+
+    assert payload["company"] == "inscale"
+    assert payload["salary_range"] == "EUR 50000-67000 year"
+    assert payload["posted_date"] == "2026-12-18"
+    assert payload["remote"] is True
+    assert payload["workplace_type"] == "remote"
 
 
 def test_step3_json_export_preserves_metadata(tmp_path, monkeypatch):
