@@ -219,6 +219,13 @@ findjobs --weworkremotely --weworkremotely-max 100
 python -m findjobs.weworkremotely_source -m 50
 ```
 
+第十三个内置源 **Working Nomads** 读取免 key 的公开远程岗位 JSON 列表 `workingnomads.com/api/exposed_jobs/`（无分页）。每条岗位自带公司、标题、HTML 描述、分类、地点、逗号分隔标签与发布时间，以及 Working Nomads 岗位跳转链接，无需详情补齐。适配器把每行标为远程，把 HTML 描述清成纯文本，`source_url` 和 `apply_url` 都保留岗位链接以署名 Working Nomads，并按配置上限截断。默认关闭：
+
+```bash
+findjobs --workingnomads --workingnomads-max 100
+python -m findjobs.workingnomads_source -m 50
+```
+
 筛选词表（技能 slug、国家码、枚举值）运行时从 `/api/v1/jobs/facets` 拉取，代码里不硬编码。
 
 ### 岗位数据来源
@@ -246,6 +253,7 @@ python -m findjobs.weworkremotely_source -m 50
 | Remote OK | `remoteok.com/api` | 免 key 公开远程岗位 JSON 列表；首条是条款说明，岗位含公司、标题、HTML 描述、地点、标签、薪资范围、发布日期与 Remote OK 申请链接。`--remoteok` 开启并配 `--remoteok-max`，2026-12-18 实测在线 |
 | Jobicy | `jobicy.com/api/jobs` | 免 key 公开远程岗位 JSON API，按 `count` 与 `nextCursor` 游标分页（每页最多 50 条）；自带公司、标题、HTML 描述、行业、岗位类型与职级、地点、薪资范围与周期、发布/过期日期和 Jobicy 岗位链接。`--jobicy` 开启并配 `--jobicy-max`，2026-12-19 实测在线 |
 | We Work Remotely | `weworkremotely.com/remote-jobs.rss` | 免 key 公开远程岗位 RSS（最新 100 条、无分页）；公司与标题按第一个冒号分隔，自带地区/州/国家、技能、分类、雇佣类型、清洗为纯文本的 HTML 描述、发布/过期日期、logo 与规范岗位链接。`--weworkremotely` 开启并配 `--weworkremotely-max`，2026-12-19 实测在线（100 条中 99 个唯一岗位，1 条重复 guid 已跳过） |
+| Working Nomads | `workingnomads.com/api/exposed_jobs/` | 免 key 公开远程岗位 JSON 列表（无分页）；自带公司、标题、清洗为纯文本的 HTML 描述、分类、地点、标签与发布时间、Working Nomads 岗位链接。`--workingnomads` 开启并配 `--workingnomads-max`，2026-12-20 实测在线（38 个唯一岗位） |
 
 `data/latest_jobs.json` 是最近一次抓取的快照，共 1,180 条岗位（以上 4 家，2026-09-24 刷新），已提交进仓库，不重新爬也有真实数据可跑。`data/latest_enriched.jsonl` 是同一批岗位跑完 LLM 分析的结果（学历、专业要求、带评分的技能标签、岗位族分类），网站和匹配开箱即用，零 API 花费。
 
