@@ -226,6 +226,13 @@ findjobs --workingnomads --workingnomads-max 100
 python -m findjobs.workingnomads_source -m 50
 ```
 
+A fourteenth bundled source, **Landing.jobs**, reads the key-less public job API at `landing.jobs/api/v1/jobs` with `limit` (up to 50 rows per page) and `offset` pagination. Each row carries the title, HTML role description, main requirements, nice-to-have items, perks, locations, remote flag, job type, tags, salary bounds with currency, publish and expiry dates, and the Landing.jobs job URL, so it needs no detail hydration. Because the list payload has no company field, the adapter extracts the company slug from `/at/<slug>/...` in the job URL and keeps it in both `company_name` and `company_slug`. It strips the HTML sections to plain text, keeps both `source_url` and `apply_url` on the job URL, and stops paging on empty or repeated pages. It is off by default:
+
+```bash
+findjobs --landingjobs --landingjobs-max 100
+python -m findjobs.landingjobs_source -m 50
+```
+
 Filter vocabularies are read from `/api/v1/jobs/facets` at runtime instead of being hardcoded.
 
 ### Job data sources
@@ -254,6 +261,7 @@ Last full verification 2026-10-13 (`python scripts/verify_crawlers_v2.py` reruns
 | Jobicy | `jobicy.com/api/jobs` | key-less public remote-job JSON API with `count` and `nextCursor` pagination (up to 50 rows per page); company, title, HTML description, industry, job types and level, location, salary range and period, publish/expiry dates and Jobicy job URL included. Opt in with `--jobicy` (plus `--jobicy-max`), verified live 2026-12-19 |
 | We Work Remotely | `weworkremotely.com/remote-jobs.rss` | key-less public remote-job RSS feed (latest 100 items, no pagination); company and title split on the first colon, region/state/country, skills, category, type, HTML description cleaned to text, publish/expiry dates, logo and canonical job URL included. Opt in with `--weworkremotely` (plus `--weworkremotely-max`), verified live 2026-12-19 with 99 unique jobs from 100 items (one repeated guid skipped) |
 | Working Nomads | `workingnomads.com/api/exposed_jobs/` | key-less public remote-job JSON list (no pagination); company, title, HTML description cleaned to text, category, location, tags and publish time, plus Working Nomads job URL included. Opt in with `--workingnomads` (plus `--workingnomads-max`), verified live 2026-12-20 with 38 unique jobs |
+| Landing.jobs | `landing.jobs/api/v1/jobs` | key-less public job JSON API with `limit` (up to 50 rows per page) and `offset` pagination; company slug parsed from `/at/<slug>/...` job URLs, HTML role description, requirements, nice-to-have items, perks, locations, tags, job type, salary bounds and currency, publish/expiry dates and job URL included. Opt in with `--landingjobs` (plus `--landingjobs-max`), verified live 2026-12-20 with 60 unique jobs across two offset pages |
 
 `data/latest_jobs.json` holds the latest snapshot: 1,180 postings across these four (refreshed 2026-09-24), committed so the pipeline has real data to chew on without a fresh crawl. `data/latest_enriched.jsonl` is the same set after LLM analysis (degree, major requirement, scored skill tags, job family), so the site and the matcher work out of the box with zero API spend.
 
