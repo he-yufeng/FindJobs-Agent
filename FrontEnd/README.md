@@ -71,6 +71,10 @@ Feature Walkthrough
    - Phase 3 (Summary):
        - After 5 Q&A rounds, backend returns a summary message with `final_feedback` and `average_score`, `phase=summary`
        - The UI may show a “Restart Interview” action
+   - Voice controls:
+       - When the browser exposes `speechSynthesis`, interviewer replies can be read individually or with the optional auto-read toggle.
+       - When the browser exposes `SpeechRecognition` or `webkitSpeechRecognition`, the microphone button transcribes Chinese speech into the answer box; the candidate still reviews and sends the text.
+       - Unsupported browsers show disabled controls with a tooltip, and recognition permission or microphone errors appear under the input. No extra frontend dependency or backend endpoint is required.
 
 Configuration & Notes
 ---------------------
@@ -84,6 +88,7 @@ Configuration & Notes
 Key Commands
 ------------
 - `npm run dev` — start dev server
+- `npm test` — run frontend helper tests
 - `npm run build` — production build
 - `npm run preview` — preview production build
 
