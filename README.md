@@ -50,6 +50,7 @@ Four pieces wired into one flow: a crawler pulls postings from company career si
 - **Resume parsing & matching** — parses PDF/Word resumes, scores skills, and computes a case-insensitive job-resume match percentage.
 - **Application tracking**: keeps status and notes on a persistent board, with an optional `YYYY-MM-DD` follow-up date per job. The board flags overdue and today’s follow-ups and can filter either group; no external notification service is required.
 - **AI mock interview** — generates questions from any job description and runs a multi-turn interview with real-time feedback.
+- **Voice mock interviews** — the interview room can read interviewer replies aloud message by message or with the opt-in auto-read toggle, and a microphone button fills the answer box with browser speech recognition before you send it. It uses the browser's native speech synthesis and recognition APIs, disables controls with an explanation when a browser lacks them, reports permission and microphone errors inline, and keeps the same interview API and transcript flow. Support and microphone permission vary by browser; Chrome and Edge cover both directions, and the app needs no extra key or backend for voice.
 - **Demo mode**: set `FINDJOBS_DEMO=1` to run the full app offline with seeded sample jobs, a bundled sample resume, and a deterministic stub LLM instead of a paid key.
 - **SQLite persistence** — analyzed postings are stored in a local `jobs.db`; existing CSV data is migrated automatically on first run, with CSV/JSON as fallback. Uploaded resumes and mock-interview transcripts live in the same database, so restarting the API server no longer wipes them.
 - **Structured job metadata and filters** — salaries, publication/expiry dates, remote/workplace type, and seniority from the source adapters are persisted in `jobs.db` and returned by `/api/jobs`; older databases get the new columns automatically. The jobs page shows the real salary, date, and remote badge, and can filter for remote roles or postings from the last 7/30 days and sort by match score or newest posting.
@@ -289,10 +290,9 @@ Alibaba and JD stay in the registry as Selenium adapters and want a local Chrome
 
 ## Roadmap
 
-Crawl, analyze, resume match, mock interview, and the application board all work end to end. The next steps widen the funnel and get closer to a real screen:
+Crawl, analyze, resume match, mock interview, and the application board all work end to end. Voice input and playback now sit on top of the existing interview flow, so the remaining item here is widening the funnel:
 
 - **More job sources** — extend the crawler beyond the current company set to job boards and aggregators, so matching isn't limited to a fixed list.
-- **Voice mock interviews** — speech in and out for the AI interviewer, closer to a real screen than a text chat.
 
 ## Related Projects
 

@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
-import { Send, Bot, User, Sparkles, ArrowLeft, Briefcase, MapPin, Download } from 'lucide-react';
+import { Send, Bot, User, Sparkles, ArrowLeft, Briefcase, MapPin, Download, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 import { InterviewMessage, JobPosition } from '../types';
 import { startInterview, simulateInterviewChat } from '../lib/mockApi';
+import { useInterviewVoice } from '../lib/useInterviewVoice';
 
 interface InterviewPageProps {
   job: JobPosition | null;
@@ -113,12 +114,32 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [questionCount, setQuestionCount] = useState(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const {
+    outputSupported,
+    inputSupported,
+    autoRead,
+    listening,
+    speechError,
+    toggleAutoRead,
+    toggleListening,
+    stopListening,
+    stopSpeaking,
+    speakText,
+    clearSpeechError,
+  } = useInterviewVoice(inputValue, setInputValue);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   useEffect(() => { scrollToBottom(); }, [messages]);
+
+  const lastMessage = messages[messages.length - 1];
+  useEffect(() => {
+    if (autoRead && lastMessage?.role === 'assistant') {
+      speakText(lastMessage.content);
+    }
+  }, [autoRead, lastMessage, speakText]);
 
   if (!job) {
     return (
@@ -138,6 +159,9 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
   }
 
   const handleStartInterview = async () => {
+    stopSpeaking();
+    stopListening();
+    clearSpeechError();
     setSessionStarted(true);
     setIsLoading(true);
     setQuestionCount(0);
@@ -162,6 +186,9 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
 
   const sendMessage = async () => {
     if (!inputValue.trim() || isLoading || !sessionId) return;
+    stopSpeaking();
+    stopListening();
+    clearSpeechError();
     const userMessage: InterviewMessage = {
       id: crypto.randomUUID(), session_id: sessionId, role: 'user',
       content: inputValue, created_at: new Date().toISOString()
@@ -188,6 +215,16 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  };
+
+  const endInterview = () => {
+    stopListening();
+    stopSpeaking();
+    clearSpeechError();
+    setSessionStarted(false);
+    setMessages([]);
+    setSessionId(null);
+    setQuestionCount(0);
   };
 
   const exportTranscript = () => {
@@ -276,6 +313,7 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
               <button onClick={handleStartInterview} className="px-8 py-4 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl hover:from-purple-700 hover:to-blue-700 transition-all font-semibold text-lg shadow-lg hover:shadow-xl">
                 开始模拟面试
               </button>
+              <p className="text-xs text-gray-400 mt-3">浏览器支持时，可以在面试中开启自动朗读或使用麦克风语音输入。</p>
             </div>
           </div>
         ) : (
@@ -292,11 +330,23 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
+                  <button
+                    onClick={toggleAutoRead}
+                    disabled={!outputSupported}
+                    aria-pressed={autoRead}
+                    title={outputSupported ? (autoRead ? '关闭自动朗读' : '自动朗读面试官回复') : '当前浏览器不支持语音朗读'}
+                    className={`px-3 py-1.5 text-sm rounded-lg transition-colors flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed ${
+                      autoRead ? 'bg-blue-50 text-blue-700' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    {autoRead ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                    自动朗读
+                  </button>
                   <button onClick={exportTranscript} className="px-3 py-1.5 text-sm text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors flex items-center gap-1">
                     <Download className="w-3.5 h-3.5" />导出记录
                   </button>
                   <button
-                    onClick={() => { setSessionStarted(false); setMessages([]); setSessionId(null); setQuestionCount(0); }}
+                    onClick={endInterview}
                     className="px-4 py-1.5 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
                   >
                     结束面试
@@ -319,6 +369,16 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
                     }`}>
                       {renderFormattedMessage(message.content, message.role)}
                     </div>
+                    {message.role === 'assistant' && outputSupported && (
+                      <button
+                        onClick={() => speakText(message.content)}
+                        title="朗读这条回复"
+                        aria-label="朗读这条回复"
+                        className="self-start mt-1 p-1 text-gray-400 hover:text-blue-600 transition-colors flex-shrink-0"
+                      >
+                        <Volume2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -349,17 +409,41 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
                   onChange={(e) => setInputValue(e.target.value)}
                   onKeyPress={handleKeyPress}
                   placeholder="输入您的回答..."
-                  disabled={isLoading}
+                  disabled={isLoading || listening}
                   rows={1}
                   className="flex-1 resize-none border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-50"
                   style={{ minHeight: '48px', maxHeight: '120px' }}
                 />
+                <button
+                  onClick={toggleListening}
+                  disabled={!inputSupported || isLoading}
+                  aria-label={listening ? '停止语音输入' : '开始语音输入'}
+                  aria-pressed={listening}
+                  title={inputSupported ? (listening ? '停止语音输入' : '语音输入回答') : '当前浏览器不支持语音输入（建议使用 Chrome 或 Edge）'}
+                  className={`px-3 py-3 rounded-lg border transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0 ${
+                    listening
+                      ? 'bg-red-50 border-red-300 text-red-600 hover:bg-red-100'
+                      : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  {listening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+                </button>
                 <button onClick={sendMessage} disabled={!inputValue.trim() || isLoading}
                   className="px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0">
                   <Send className="w-5 h-5" />
                 </button>
               </div>
-              <p className="text-xs text-gray-500 mt-2">按 Enter 发送，Shift + Enter 换行</p>
+              <p className="text-xs text-gray-500 mt-2" aria-live="polite">
+                {listening ? (
+                  '正在听你回答，再点麦克风停止；识别结果会填入输入框，确认后再发送。'
+                ) : speechError ? (
+                  <span className="text-red-600">{speechError}</span>
+                ) : inputSupported ? (
+                  '按 Enter 发送，Shift + Enter 换行；可用麦克风语音输入。'
+                ) : (
+                  '按 Enter 发送，Shift + Enter 换行。'
+                )}
+              </p>
             </div>
           </div>
         )}
