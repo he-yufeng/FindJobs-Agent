@@ -48,6 +48,7 @@ Demo 模式具体做的事：启动时如果 `jobs.db` 是空的，就从 `data/
 - **智能岗位爬虫** — 从腾讯、网易、字节跳动、Amazon 等抓取岗位，支持 API 与 Selenium 双模式，自动清洗和标准化。
 - **LLM 智能分析** — 自动提取学历/专业要求，给技能标签打重要性分（1-5），并按岗位族谱分类。
 - **简历解析与匹配** — 解析 PDF/Word 简历、给技能打分，算出不区分大小写的岗位-简历匹配度。
+- **技能缺口与匹配明细**：`/api/jobs/match` 除每个岗位的 `matched_skills` 和 `missing_skills` 外，还会返回按缺口出现频次排序的 `top_skill_gaps`（最多 10 项）。岗位页用绿色标出已匹配技能、黄色标出待补齐技能，每张卡片显示已匹配和待补齐数量，并在列表上方汇总当前岗位里最常出现的技能缺口，方便求职者优先补齐。
 - **投递跟进看板**：持久保存每个岗位的状态和备注，还可记录 `YYYY-MM-DD` 格式的下次跟进日期。看板会标出已逾期和今天到期的岗位，也能按这两类筛选，不依赖外部通知服务。
 - **AI 模拟面试** — 基于任意岗位 JD 生成针对性问题，多轮对话面试并实时反馈。
 - **语音模拟面试** — 面试室可单条朗读面试官回复，也可开启自动朗读；输入框旁的麦克风按钮用浏览器语音识别把回答填入文本框，确认后再发送。功能基于浏览器原生语音合成与识别 API，不支持时会禁用按钮并给出说明，权限和麦克风错误在输入框下方提示，面试接口与记录流程保持不变。可用性和麦克风授权取决于浏览器，Chrome 和 Edge 双向支持较完整，前端不需要额外 Key 或后端服务。
@@ -279,7 +280,7 @@ python -m findjobs.landingjobs_source -m 50
 | `/api/resume/<id>` | GET | 简历详情 |
 | `/api/resume/file/<id>` | GET | 取回原 PDF |
 | `/api/jobs` | GET | 岗位列表 |
-| `/api/jobs/match` | POST | 简历×岗位匹配（`{"resume_id": "..."}`） |
+| `/api/jobs/match` | POST | 简历×岗位匹配：返回按匹配度排序的岗位及 `matched_skills`、`missing_skills`，并附按缺口频次排序的 `top_skill_gaps`（`{"resume_id": "..."}`） |
 | `/api/interview/start` | POST | 开始模拟面试，返回 `session_id` |
 | `/api/interview/<id>/message` | POST | 发送回答，返回评分与下一题 |
 | `/api/interview` | GET | 面试会话索引 |

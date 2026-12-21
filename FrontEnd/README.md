@@ -58,6 +58,7 @@ Feature Walkthrough
    - Triggers matching via `POST /api/jobs/match` with `{ "resume_id": "<from localStorage>" }`
    - Ranks jobs: primarily by number of matched tags, secondarily by match score
    - Displays per-job match score badge and required skills
+   - Response also includes `top_skill_gaps` (skill and job_count, ranked by frequency) and per-job `missing_skills`; the page shows a top-gaps panel, matched counts, and green/amber skill tags for matched/missing requirements
 
 3) AI Interview (3-phase)
    - Page: “AI 智能面试”

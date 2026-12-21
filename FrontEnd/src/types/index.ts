@@ -64,6 +64,7 @@ export interface JobMatch {
   job_id: string;
   match_score: number;
   matched_skills: string[];
+  missing_skills: string[];
   created_at?: string;
   job?: JobPosition;
   match_details?: {
@@ -73,6 +74,11 @@ export interface JobMatch {
     avg_resume_score: number;
     matched_skills_detail: SkillMatchDetail[];
   };
+}
+
+export interface TopSkillGap {
+  skill: string;
+  job_count: number;
 }
 
 export interface InterviewSession {

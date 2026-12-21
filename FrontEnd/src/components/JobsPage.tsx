@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Search, MapPin, DollarSign, CheckCircle2, ChevronLeft, ChevronRight, MessageSquare, Bookmark, BookmarkCheck, Calendar } from 'lucide-react';
-import { JobPosition } from '../types';
-import { getJobs, simulateJobMatching } from '../lib/mockApi';
+import { JobPosition, TopSkillGap } from '../types';
+import { getJobs, getJobMatchReport } from '../lib/mockApi';
 import { getApplications, removeApplication, setApplicationStatus } from '../lib/applicationsApi';
 import { filterJobs, sortJobs, type JobSort, type PostedWithin } from '../lib/jobFilters';
+import { buildMatchViews, skillRelation, type JobMatchView } from '../lib/matchSummary.mts';
 
 const ITEMS_PER_PAGE = 4;
 
@@ -18,6 +19,8 @@ export default function JobsPage({ onStartInterview }: JobsPageProps) {
   const [availableKeywords, setAvailableKeywords] = useState<string[]>([]);
   const [showAllKeywords, setShowAllKeywords] = useState(false);
   const [matchScores, setMatchScores] = useState<Record<string, number>>({});
+  const [matchViews, setMatchViews] = useState<Record<string, JobMatchView>>({});
+  const [topSkillGaps, setTopSkillGaps] = useState<TopSkillGap[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
@@ -70,13 +73,16 @@ export default function JobsPage({ onStartInterview }: JobsPageProps) {
     if (!resumeId) return;
 
     try {
-      const matches = await simulateJobMatching(resumeId);
+      const report = await getJobMatchReport(resumeId);
+      const views = buildMatchViews(report.matches);
       const scoreMap: Record<string, number> = {};
 
-      matches.forEach(match => {
-        scoreMap[match.job_id] = match.match_score;
+      Object.entries(views).forEach(([jobId, view]) => {
+        scoreMap[jobId] = view.score;
       });
 
+      setMatchViews(views);
+      setTopSkillGaps(report.top_skill_gaps);
       setMatchScores(scoreMap);
     } catch (error) {
       console.error('Error loading match scores:', error);
@@ -304,6 +310,28 @@ export default function JobsPage({ onStartInterview }: JobsPageProps) {
           </div>
         </div>
 
+        {Object.keys(matchScores).length > 0 && topSkillGaps.length > 0 && (
+          <div className="bg-white rounded-xl shadow-sm p-6 mb-6" aria-label="技能缺口汇总">
+            <h2 className="text-lg font-semibold text-gray-900 mb-1">优先补齐的技能</h2>
+            <p className="text-sm text-gray-500 mb-4">
+              汇总当前岗位列表中简历尚未覆盖的要求，数字是对应岗位数。
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {topSkillGaps.map(gap => (
+                <span
+                  key={gap.skill}
+                  className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-sm text-amber-800 border border-amber-200"
+                >
+                  {gap.skill}
+                  <span className="rounded-full bg-white px-1.5 py-0.5 text-xs font-semibold text-amber-700">
+                    {gap.job_count} 个岗位
+                  </span>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="mb-4 flex items-center justify-between">
           <p className="text-gray-600">
             找到 <span className="font-semibold text-gray-900">{filteredJobs.length}</span> 个匹配岗位
@@ -313,6 +341,7 @@ export default function JobsPage({ onStartInterview }: JobsPageProps) {
         <div className="space-y-4 mb-6">
           {paginatedJobs.map(job => {
             const matchScore = matchScores[job.id] || 0;
+            const matchView = matchViews[job.id];
             return (
               <div key={job.id} className="bg-white rounded-xl shadow-sm hover:shadow-md transition-all p-6 border border-transparent hover:border-blue-100">
                 <div className="flex items-start gap-4 mb-4">
@@ -361,22 +390,35 @@ export default function JobsPage({ onStartInterview }: JobsPageProps) {
                 </div>
 
                 <div>
-                  <p className="text-sm font-medium text-gray-700 mb-2">技能要求：</p>
-                  <div className="flex flex-wrap gap-2">
-                    {job.required_skills.map((skill, index) => (
-                      <span
-                        key={index}
-                        className={`
-                          px-3 py-1 rounded-full text-sm
-                          ${selectedKeywords.some(k => skill.toLowerCase().includes(k.toLowerCase()))
-                            ? 'bg-blue-100 text-blue-700 font-medium'
-                            : 'bg-gray-100 text-gray-700'
-                          }
-                        `}
-                      >
-                        {skill}
+                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                    <p className="text-sm font-medium text-gray-700">技能要求：</p>
+                    {matchView && (
+                      <span className="text-xs text-gray-500">
+                        已匹配 {matchView.matched.length} 项
+                        {matchView.missing.length > 0 ? `，待补齐 ${matchView.missing.length} 项` : ''}
+                        （绿色已匹配，黄色待补齐）
                       </span>
-                    ))}
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {job.required_skills.map((skill, index) => {
+                      const relation = skillRelation(skill, matchView);
+                      const skillClass = relation === 'matched'
+                        ? 'bg-green-50 text-green-700 border border-green-200'
+                        : relation === 'missing'
+                          ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                          : selectedKeywords.some(k => skill.toLowerCase().includes(k.toLowerCase()))
+                            ? 'bg-blue-100 text-blue-700 font-medium'
+                            : 'bg-gray-100 text-gray-700';
+                      return (
+                        <span
+                          key={index}
+                          className={`px-3 py-1 rounded-full text-sm ${skillClass}`}
+                        >
+                          {skill}
+                        </span>
+                      );
+                    })}
                   </div>
                 </div>
 

@@ -370,6 +370,7 @@ def match_jobs():
         # 返回匹配结果，已经按匹配度从高到低排序
         return jsonify({
             'matches': matches,
+            'top_skill_gaps': job_matcher.top_skill_gaps(matches),
             'resume_id': resume_id
         }), 200
         
