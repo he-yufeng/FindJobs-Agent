@@ -599,6 +599,20 @@ def upsert_application(job_id: str):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+@app.route('/api/applications/<job_id>/history', methods=['GET'])
+def get_application_history(job_id: str):
+    """返回一个岗位的投递状态历史，最新记录在前"""
+    try:
+        db_path = ROOT_DIR / 'jobs.db'
+        history = storage.load_application_history(db_path, job_id)
+        if not history:
+            return jsonify({'success': False, 'error': 'Application not found'}), 404
+        return jsonify({'success': True, 'job_id': job_id, 'history': history}), 200
+    except Exception as e:
+        logging.error(f"读取投递历史失败: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @app.route('/api/applications/<job_id>', methods=['DELETE'])
 def remove_application(job_id: str):
     """从看板移除一个岗位"""

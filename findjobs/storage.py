@@ -84,6 +84,22 @@ CREATE TABLE IF NOT EXISTS applications (
 )
 """
 
+_APPLICATION_EVENTS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS application_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    follow_up_at TEXT,
+    recorded_at TEXT NOT NULL
+)
+"""
+
+_APPLICATION_EVENTS_INDEX = """
+CREATE INDEX IF NOT EXISTS idx_application_events_job
+ON application_events (job_id, recorded_at DESC, id DESC)
+"""
+
 APPLICATION_STATUSES = (
     "bookmarked",
     "applied",
@@ -175,6 +191,17 @@ def init_db(db_path: str | Path) -> None:
         }
         if "follow_up_at" not in application_columns:
             conn.execute("ALTER TABLE applications ADD COLUMN follow_up_at TEXT")
+        conn.execute(_APPLICATION_EVENTS_SCHEMA)
+        conn.execute(_APPLICATION_EVENTS_INDEX)
+        conn.execute(
+            "INSERT INTO application_events"
+            " (job_id, status, note, follow_up_at, recorded_at)"
+            " SELECT a.job_id, a.status, a.note, a.follow_up_at, a.updated_at"
+            " FROM applications a"
+            " WHERE NOT EXISTS ("
+            "   SELECT 1 FROM application_events e WHERE e.job_id = a.job_id"
+            " )"
+        )
         conn.execute(_RESUMES_SCHEMA)
         conn.execute(_INTERVIEW_SESSIONS_SCHEMA)
         conn.execute(_INTERVIEW_MESSAGES_SCHEMA)
@@ -317,18 +344,27 @@ def set_application_status(
         raise ValueError(f"unknown application status: {status}")
     init_db(db_path)
     with _connect(db_path) as conn:
+        row = conn.execute(
+            "SELECT status, note, follow_up_at FROM applications WHERE job_id = ?", (job_id,)
+        ).fetchone()
         if follow_up_at is _FOLLOW_UP_UNSET:
-            row = conn.execute(
-                "SELECT follow_up_at FROM applications WHERE job_id = ?", (job_id,)
-            ).fetchone()
-            follow_up_at = row[0] if row else None
+            follow_up_at = row["follow_up_at"] if row else None
         else:
             follow_up_at = _normalize_follow_up_at(follow_up_at)
+        if row and row["status"] == status and row["note"] == note and row["follow_up_at"] == follow_up_at:
+            return
+        recorded_at = datetime.now(timezone.utc).isoformat()
         conn.execute(
             "INSERT OR REPLACE INTO applications"
             " (job_id, status, note, updated_at, follow_up_at)"
             " VALUES (?, ?, ?, ?, ?)",
-            (job_id, status, note, datetime.now(timezone.utc).isoformat(), follow_up_at),
+            (job_id, status, note, recorded_at, follow_up_at),
+        )
+        conn.execute(
+            "INSERT INTO application_events"
+            " (job_id, status, note, follow_up_at, recorded_at)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (job_id, status, note, follow_up_at, recorded_at),
         )
 
 
@@ -358,12 +394,28 @@ def load_applications(
     return [dict(row) for row in rows]
 
 
+def load_application_history(db_path: str | Path, job_id: str) -> list[dict]:
+    """Recorded status snapshots for one application, newest first."""
+    if not Path(db_path).exists():
+        return []
+    init_db(db_path)
+    with _connect(db_path) as conn:
+        rows = conn.execute(
+            "SELECT id, job_id, status, note, follow_up_at, recorded_at"
+            " FROM application_events WHERE job_id = ?"
+            " ORDER BY recorded_at DESC, id DESC",
+            (job_id,),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
 def delete_application(db_path: str | Path, job_id: str) -> bool:
     if not Path(db_path).exists():
         return False
     init_db(db_path)
     with _connect(db_path) as conn:
         cur = conn.execute("DELETE FROM applications WHERE job_id = ?", (job_id,))
+        conn.execute("DELETE FROM application_events WHERE job_id = ?", (job_id,))
     return cur.rowcount > 0
 
 
