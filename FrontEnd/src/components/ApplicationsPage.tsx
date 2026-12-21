@@ -1,20 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
-import { KanbanSquare, Trash2 } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
+import { History as HistoryIcon, KanbanSquare, Trash2 } from 'lucide-react';
 import {
+  ApplicationHistoryEvent,
+  getApplicationHistory,
   getApplications,
   removeApplication,
   setApplicationStatus,
   TrackedApplication,
 } from '../lib/applicationsApi';
-
-const STATUS_LABELS: Record<string, string> = {
-  bookmarked: '已收藏',
-  applied: '已投递',
-  replied: '有回复',
-  interview: '面试中',
-  offer: '已拿 Offer',
-  rejected: '已拒绝',
-};
+import {
+  applicationStatusLabel,
+  formatApplicationEventTime,
+} from '../lib/applicationHistory.mts';
 
 const STATUS_COLORS: Record<string, string> = {
   bookmarked: 'bg-gray-100 text-gray-700',
@@ -32,6 +29,9 @@ export default function ApplicationsPage() {
   const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [followUps, setFollowUps] = useState<Record<string, string>>({});
+  const [openHistory, setOpenHistory] = useState<string | null>(null);
+  const [historyByJob, setHistoryByJob] = useState<Record<string, ApplicationHistoryEvent[]>>({});
+  const [historyLoading, setHistoryLoading] = useState<string | null>(null);
   const [due, setDue] = useState('');
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -60,10 +60,32 @@ export default function ApplicationsPage() {
     load();
   }, [load]);
 
+  const loadHistory = useCallback(async (jobId: string) => {
+    setHistoryLoading(jobId);
+    try {
+      const data = await getApplicationHistory(jobId);
+      setHistoryByJob(prev => ({ ...prev, [jobId]: data.history }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '历史加载失败');
+    } finally {
+      setHistoryLoading(current => (current === jobId ? null : current));
+    }
+  }, []);
+
+  const toggleHistory = (jobId: string) => {
+    if (openHistory === jobId) {
+      setOpenHistory(null);
+      return;
+    }
+    setOpenHistory(jobId);
+    loadHistory(jobId);
+  };
+
   const changeStatus = async (jobId: string, status: string) => {
     try {
       await setApplicationStatus(jobId, status, notes[jobId] ?? '', followUps[jobId] || null);
       setItems(prev => prev.map(item => (item.job_id === jobId ? { ...item, status } : item)));
+      if (openHistory === jobId) loadHistory(jobId);
     } catch (e) {
       setError(e instanceof Error ? e.message : '更新失败');
     }
@@ -74,6 +96,7 @@ export default function ApplicationsPage() {
     if (!item) return;
     try {
       await setApplicationStatus(jobId, item.status, notes[jobId] ?? '', followUps[jobId] || null);
+      if (openHistory === jobId) loadHistory(jobId);
     } catch (e) {
       setError(e instanceof Error ? e.message : '备注保存失败');
     }
@@ -87,6 +110,7 @@ export default function ApplicationsPage() {
       setItems(prev => prev.map(current => (
         current.job_id === jobId ? { ...current, follow_up_at: value || null } : current
       )));
+      if (openHistory === jobId) loadHistory(jobId);
     } catch (e) {
       setError(e instanceof Error ? e.message : '跟进日期保存失败');
     }
@@ -96,6 +120,12 @@ export default function ApplicationsPage() {
     try {
       await removeApplication(jobId);
       setItems(prev => prev.filter(item => item.job_id !== jobId));
+      setHistoryByJob(prev => {
+        const next = { ...prev };
+        delete next[jobId];
+        return next;
+      });
+      if (openHistory === jobId) setOpenHistory(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : '移除失败');
     }
@@ -148,7 +178,8 @@ export default function ApplicationsPage() {
             </thead>
             <tbody className="divide-y divide-gray-100">
               {items.map(item => (
-                <tr key={item.job_id} className="hover:bg-gray-50">
+                <Fragment key={item.job_id}>
+                <tr className="hover:bg-gray-50">
                   <td className="px-4 py-3 text-sm text-gray-900">{item.job_title || item.job_id}</td>
                   <td className="px-4 py-3 text-sm text-gray-600">{item.company_name}</td>
                   <td className="px-4 py-3">
@@ -158,7 +189,7 @@ export default function ApplicationsPage() {
                       className={`text-xs rounded-full px-2.5 py-1 border-0 cursor-pointer ${STATUS_COLORS[item.status] ?? 'bg-gray-100 text-gray-700'}`}
                     >
                       {statuses.map(s => (
-                        <option key={s} value={s}>{STATUS_LABELS[s] ?? s}</option>
+                        <option key={s} value={s}>{applicationStatusLabel(s)}</option>
                       ))}
                     </select>
                   </td>
@@ -194,6 +225,15 @@ export default function ApplicationsPage() {
                   <td className="px-4 py-3 text-xs text-gray-400">{item.updated_at?.slice(0, 10)}</td>
                   <td className="px-4 py-3 text-right">
                     <button
+                      onClick={() => toggleHistory(item.job_id)}
+                      className={`transition-colors mr-3 ${openHistory === item.job_id ? 'text-blue-600' : 'text-gray-400 hover:text-blue-600'}`}
+                      title="状态历史"
+                      aria-label={`查看状态历史 ${item.job_title || item.job_id}`}
+                      aria-expanded={openHistory === item.job_id}
+                    >
+                      <HistoryIcon className="w-4 h-4" />
+                    </button>
+                    <button
                       onClick={() => remove(item.job_id)}
                       className="text-gray-400 hover:text-red-500 transition-colors"
                       title="移出看板"
@@ -202,6 +242,35 @@ export default function ApplicationsPage() {
                     </button>
                   </td>
                 </tr>
+                {openHistory === item.job_id && (
+                  <tr className="bg-slate-50">
+                    <td colSpan={7} className="px-4 py-3">
+                      {historyLoading === item.job_id ? (
+                        <span className="text-xs text-gray-500">历史加载中…</span>
+                      ) : (historyByJob[item.job_id] ?? []).length === 0 ? (
+                        <span className="text-xs text-gray-500">暂无状态历史</span>
+                      ) : (
+                        <ol className="space-y-2">
+                          {historyByJob[item.job_id].map(event => (
+                            <li key={event.id} className="flex flex-wrap items-baseline gap-2 text-sm">
+                              <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_COLORS[event.status] ?? 'bg-gray-100 text-gray-700'}`}>
+                                {applicationStatusLabel(event.status)}
+                              </span>
+                              <span className="text-xs text-gray-400">
+                                {formatApplicationEventTime(event.recorded_at)}
+                              </span>
+                              {event.note && <span className="text-gray-700">{event.note}</span>}
+                              {event.follow_up_at && (
+                                <span className="text-xs text-gray-500">下次跟进 {event.follow_up_at}</span>
+                              )}
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>

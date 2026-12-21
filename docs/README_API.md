@@ -33,8 +33,9 @@ python -m findjobs.api_server
 | GET | `/api/interview` | 全部面试会话索引（按开始时间倒序，不含消息正文） |
 | GET | `/api/interview/<session_id>` | 单个会话的元数据与消息列表 |
 | GET | `/api/applications` | 投递看板：每个被跟踪岗位的当前状态；`?due=overdue` 只看已逾期岗位，`?due=today` 只看今天到期的岗位 |
-| PUT | `/api/applications/<job_id>` | 标记或更新投递状态，请求体 `{"status": "...", "note": "...", "follow_up_at": "YYYY-MM-DD"}`；`follow_up_at` 可省略或设为 `null` |
-| DELETE | `/api/applications/<job_id>` | 从看板移除一个岗位 |
+| PUT | `/api/applications/<job_id>` | 标记或更新投递状态，请求体 `{"status": "...", "note": "...", "follow_up_at": "YYYY-MM-DD"}`；`follow_up_at` 可省略或设为 `null`；状态、备注或跟进日期实际变化时追加历史记录 |
+| GET | `/api/applications/<job_id>/history` | 该岗位的状态历史，最新记录在前；未知岗位返回 404 |
+| DELETE | `/api/applications/<job_id>` | 从看板移除一个岗位及其历史 |
 
 ## 岗位元数据字段
 

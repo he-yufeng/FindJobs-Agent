@@ -187,3 +187,77 @@ def test_api_due_today_filter_and_invalid_filter(client):
     resp = client.get("/api/applications?due=invalid")
     assert resp.status_code == 400
     assert resp.get_json()["success"] is False
+
+
+def test_application_history_records_changes_and_skips_noop_saves(db_path):
+    storage.set_application_status(db_path, "j1", "bookmarked", note="saved")
+    storage.set_application_status(
+        db_path, "j1", "applied", note="sent resume", follow_up_at="2026-12-10"
+    )
+    unchanged = storage.load_applications(db_path)[0]
+    storage.set_application_status(
+        db_path, "j1", "applied", note="sent resume", follow_up_at="2026-12-10"
+    )
+    assert unchanged["updated_at"] == storage.load_applications(db_path)[0]["updated_at"]
+    storage.set_application_status(db_path, "j1", "applied", note="recruiter replied")
+
+    history = storage.load_application_history(db_path, "j1")
+
+    assert [event["status"] for event in history] == ["applied", "applied", "bookmarked"]
+    assert history[0]["note"] == "recruiter replied"
+    assert history[1]["follow_up_at"] == "2026-12-10"
+    assert history[2]["note"] == "saved"
+    assert all(event["recorded_at"] for event in history)
+
+
+def test_legacy_application_gets_one_history_baseline(db_path):
+    with sqlite3.connect(db_path) as conn:
+        conn.execute(
+            "CREATE TABLE applications ("
+            "job_id TEXT PRIMARY KEY, status TEXT NOT NULL, "
+            "note TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)"
+        )
+        conn.execute(
+            "INSERT INTO applications VALUES (?, ?, ?, ?)",
+            ("legacy", "applied", "keep me", "2026-12-01T00:00:00+00:00"),
+        )
+
+    storage.init_db(db_path)
+    storage.init_db(db_path)
+
+    history = storage.load_application_history(db_path, "legacy")
+    assert history == [{
+        "id": history[0]["id"],
+        "job_id": "legacy",
+        "status": "applied",
+        "note": "keep me",
+        "follow_up_at": None,
+        "recorded_at": "2026-12-01T00:00:00+00:00",
+    }]
+
+
+def test_delete_application_clears_history_and_readd_starts_fresh(db_path):
+    storage.set_application_status(db_path, "j1", "applied", note="first")
+    assert len(storage.load_application_history(db_path, "j1")) == 1
+    assert storage.delete_application(db_path, "j1") is True
+    assert storage.load_application_history(db_path, "j1") == []
+
+    storage.set_application_status(db_path, "j1", "bookmarked")
+    history = storage.load_application_history(db_path, "j1")
+    assert [(event["status"], event["note"]) for event in history] == [("bookmarked", "")]
+
+
+def test_application_history_route_roundtrip_and_unknown(client):
+    client.put("/api/applications/j1", json={"status": "applied", "note": "官网投的"})
+    client.put("/api/applications/j1", json={"status": "interview", "note": "约面"})
+
+    resp = client.get("/api/applications/j1/history")
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert body["success"] is True
+    assert [item["status"] for item in body["history"]] == ["interview", "applied"]
+    assert body["history"][0]["note"] == "约面"
+
+    missing = client.get("/api/applications/ghost/history")
+    assert missing.status_code == 404
+    assert missing.get_json()["success"] is False

@@ -8,10 +8,26 @@ export interface TrackedApplication {
   company_name: string;
 }
 
+export interface ApplicationHistoryEvent {
+  id: number;
+  job_id: string;
+  status: string;
+  note: string;
+  follow_up_at: string | null;
+  recorded_at: string;
+}
+
 interface ApplicationListResponse {
   success: boolean;
   applications: TrackedApplication[];
   statuses: string[];
+  error?: string;
+}
+
+interface ApplicationHistoryResponse {
+  success: boolean;
+  job_id: string;
+  history: ApplicationHistoryEvent[];
   error?: string;
 }
 
@@ -48,4 +64,10 @@ export function setApplicationStatus(
 
 export function removeApplication(jobId: string): Promise<void> {
   return request<void>(`/api/applications/${encodeURIComponent(jobId)}`, { method: 'DELETE' });
+}
+
+export function getApplicationHistory(jobId: string): Promise<ApplicationHistoryResponse> {
+  return request<ApplicationHistoryResponse>(
+    `/api/applications/${encodeURIComponent(jobId)}/history`,
+  );
 }
