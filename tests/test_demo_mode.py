@@ -134,14 +134,26 @@ def test_match_jobs_against_uploaded_resume(demo_client):
 
     resp = demo_client.post("/api/jobs/match", json={"resume_id": resume_id})
     assert resp.status_code == 200
-    matches = resp.get_json()["matches"]
+    payload = resp.get_json()
+    matches = payload["matches"]
     assert len(matches) == len(load_sample_jobs())
+    assert payload["resume_id"] == resume_id
 
     counts = [len(m["matched_skills"]) for m in matches]
     assert counts == sorted(counts, reverse=True), "matches should stay sorted by matched skill count"
     assert matches[0]["match_score"] > 0
     assert matches[0]["matched_skills"]
     assert any(m["missing_skills"] for m in matches)
+
+    gaps = payload["top_skill_gaps"]
+    assert gaps == api_server.job_matcher.top_skill_gaps(matches)
+    assert gaps and all(set(gap) == {"skill", "job_count"} for gap in gaps)
+    assert all(gap["job_count"] >= 1 for gap in gaps)
+    assert [gap["job_count"] for gap in gaps] == sorted(
+        (gap["job_count"] for gap in gaps), reverse=True
+    )
+    missing_names = {skill for match in matches for skill in match["missing_skills"]}
+    assert {gap["skill"] for gap in gaps} <= missing_names
 
 
 def test_interview_full_roundtrip(demo_client, tmp_path):

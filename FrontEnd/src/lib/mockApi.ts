@@ -1,4 +1,4 @@
-import type { JobMatch, JobPosition, Resume, ResumeSkill } from '../types';
+import type { JobMatch, JobPosition, Resume, ResumeSkill, TopSkillGap } from '../types';
 
 const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
@@ -13,7 +13,13 @@ type JobsResponse = {
 
 type JobMatchResponse = {
   matches: JobMatch[];
+  top_skill_gaps?: TopSkillGap[];
 };
+
+export interface JobMatchReport {
+  matches: JobMatch[];
+  top_skill_gaps: TopSkillGap[];
+}
 
 type StartInterviewResponse = {
   session_id: string;
@@ -69,14 +75,18 @@ export async function getJobs(): Promise<JobPosition[]> {
   return data.jobs;
 }
 
-export async function simulateJobMatching(resumeId: string): Promise<JobMatch[]> {
+export async function getJobMatchReport(resumeId: string): Promise<JobMatchReport> {
   const response = await fetch(`${API_BASE}/jobs/match`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ resume_id: resumeId }),
   });
   const data = await readJson<JobMatchResponse>(response);
-  return data.matches;
+  return { matches: data.matches, top_skill_gaps: data.top_skill_gaps ?? [] };
+}
+
+export async function simulateJobMatching(resumeId: string): Promise<JobMatch[]> {
+  return (await getJobMatchReport(resumeId)).matches;
 }
 
 export async function startInterview(

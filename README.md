@@ -48,6 +48,7 @@ Four pieces wired into one flow: a crawler pulls postings from company career si
 - **Job crawler** — pulls postings from Tencent, NetEase, ByteDance, Amazon and more, via API or Selenium, with automatic cleaning and normalization.
 - **LLM analysis** — extracts education/major requirements, scores skill tags (1–5), and classifies each posting into a job taxonomy.
 - **Resume parsing & matching** — parses PDF/Word resumes, scores skills, and computes a case-insensitive job-resume match percentage.
+- **Skill gaps and match breakdown**: `/api/jobs/match` returns the ranked top-10 `top_skill_gaps` summary alongside each job's `matched_skills` and `missing_skills`. The jobs page highlights matched skills in green and missing ones in amber, shows matched and missing counts on every card, and adds a top-gaps panel so candidates can see which requirements recur across the current job list.
 - **Application tracking**: keeps status and notes on a persistent board, with an optional `YYYY-MM-DD` follow-up date per job. The board flags overdue and today’s follow-ups and can filter either group; no external notification service is required.
 - **AI mock interview** — generates questions from any job description and runs a multi-turn interview with real-time feedback.
 - **Voice mock interviews** — the interview room can read interviewer replies aloud message by message or with the opt-in auto-read toggle, and a microphone button fills the answer box with browser speech recognition before you send it. It uses the browser's native speech synthesis and recognition APIs, disables controls with an explanation when a browser lacks them, reports permission and microphone errors inline, and keeps the same interview API and transcript flow. Support and microphone permission vary by browser; Chrome and Edge cover both directions, and the app needs no extra key or backend for voice.
@@ -279,7 +280,7 @@ Alibaba and JD stay in the registry as Selenium adapters and want a local Chrome
 | `/api/resume/<id>` | GET | Resume details |
 | `/api/resume/file/<id>` | GET | Original PDF |
 | `/api/jobs` | GET | List job postings |
-| `/api/jobs/match` | POST | Match a resume against jobs (`{"resume_id": "..."}`) |
+| `/api/jobs/match` | POST | Match a resume against jobs: returns sorted matches with `matched_skills` and `missing_skills`, plus ranked `top_skill_gaps` (`{"resume_id": "..."}`) |
 | `/api/interview/start` | POST | Start a mock interview, returns `session_id` |
 | `/api/interview/<id>/message` | POST | Send an answer, get score + next question |
 | `/api/interview` | GET | List interview sessions |
