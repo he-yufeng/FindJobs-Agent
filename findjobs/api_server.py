@@ -576,6 +576,17 @@ def list_applications():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+@app.route('/api/applications/summary', methods=['GET'])
+def get_application_summary():
+    """看板汇总：各状态数量、跟进日期分布与最近七天的状态变更数"""
+    try:
+        summary = storage.application_summary(ROOT_DIR / 'jobs.db')
+        return jsonify({'success': True, **summary}), 200
+    except Exception as e:
+        logging.error(f"读取投递汇总失败: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @app.route('/api/applications/<job_id>', methods=['PUT'])
 def upsert_application(job_id: str):
     """标记或更新一个岗位的投递状态"""

@@ -261,3 +261,47 @@ def test_application_history_route_roundtrip_and_unknown(client):
     missing = client.get("/api/applications/ghost/history")
     assert missing.status_code == 404
     assert missing.get_json()["success"] is False
+
+
+def test_application_summary_counts_statuses_follow_ups_and_recent_events(db_path):
+    storage.set_application_status(db_path, "j1", "applied", follow_up_at="2026-12-20")
+    storage.set_application_status(db_path, "j2", "interview", follow_up_at="2026-12-21")
+    storage.set_application_status(db_path, "j3", "offer", follow_up_at="2026-12-25")
+    storage.set_application_status(db_path, "j4", "rejected")
+    storage.set_application_status(db_path, "j5", "bookmarked", follow_up_at="2026-12-29")
+
+    summary = storage.application_summary(db_path, today="2026-12-21")
+
+    assert summary["total"] == 5
+    assert summary["by_status"] == {
+        "bookmarked": 1, "applied": 1, "replied": 0,
+        "interview": 1, "offer": 1, "rejected": 1,
+    }
+    assert summary["follow_ups"] == {
+        "overdue": 1, "today": 1, "next_7_days": 1, "unscheduled": 1,
+    }
+    assert summary["events_last_7_days"] == 5
+    assert summary["today"] == "2026-12-21"
+
+
+def test_application_summary_missing_db_is_zeroed(tmp_path):
+    summary = storage.application_summary(tmp_path / "nope.db", today="2026-12-21")
+    assert summary["total"] == 0
+    assert summary["events_last_7_days"] == 0
+    assert summary["follow_ups"] == {
+        "overdue": 0, "today": 0, "next_7_days": 0, "unscheduled": 0,
+    }
+
+
+def test_application_summary_route(client, tmp_path):
+    storage.set_application_status(tmp_path / "jobs.db", "j1", "applied", follow_up_at="2000-01-01")
+
+    resp = client.get("/api/applications/summary")
+
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert body["success"] is True
+    assert body["total"] == 1
+    assert body["by_status"]["applied"] == 1
+    assert body["follow_ups"]["overdue"] == 1
+    assert body["events_last_7_days"] == 1

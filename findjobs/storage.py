@@ -21,7 +21,7 @@ from __future__ import annotations
 import ast
 import json
 import sqlite3
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 JOB_COLUMNS = [
@@ -392,6 +392,44 @@ def load_applications(
     with _connect(db_path) as conn:
         rows = conn.execute(query, params).fetchall()
     return [dict(row) for row in rows]
+
+
+def application_summary(db_path: str | Path, *, today: str | None = None) -> dict:
+    """Pipeline totals, follow-up buckets and recent status-change volume."""
+    today = today or date.today().isoformat()
+    today_date = date.fromisoformat(today)
+    horizon = (today_date + timedelta(days=7)).isoformat()
+    window_start = (today_date - timedelta(days=7)).isoformat()
+    items = load_applications(db_path)
+    by_status = {status: 0 for status in APPLICATION_STATUSES}
+    follow_ups = {"overdue": 0, "today": 0, "next_7_days": 0, "unscheduled": 0}
+    for item in items:
+        status = item["status"]
+        by_status[status] = by_status.get(status, 0) + 1
+        follow_up = item.get("follow_up_at")
+        if not follow_up:
+            follow_ups["unscheduled"] += 1
+        elif follow_up < today:
+            follow_ups["overdue"] += 1
+        elif follow_up == today:
+            follow_ups["today"] += 1
+        elif follow_up <= horizon:
+            follow_ups["next_7_days"] += 1
+    events = 0
+    if Path(db_path).exists():
+        init_db(db_path)
+        with _connect(db_path) as conn:
+            events = conn.execute(
+                "SELECT COUNT(*) FROM application_events WHERE recorded_at >= ?",
+                (window_start,),
+            ).fetchone()[0]
+    return {
+        "today": today,
+        "total": len(items),
+        "by_status": by_status,
+        "follow_ups": follow_ups,
+        "events_last_7_days": events,
+    }
 
 
 def load_application_history(db_path: str | Path, job_id: str) -> list[dict]:
