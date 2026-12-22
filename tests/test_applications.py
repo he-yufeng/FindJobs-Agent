@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import sqlite3
 from datetime import date
@@ -305,3 +307,45 @@ def test_application_summary_route(client, tmp_path):
     assert body["by_status"]["applied"] == 1
     assert body["follow_ups"]["overdue"] == 1
     assert body["events_last_7_days"] == 1
+
+
+def _read_csv_rows(text):
+    return list(csv.reader(io.StringIO(text.lstrip("﻿"))))
+
+
+def test_export_applications_csv_escapes_notes_and_keeps_job_fields(client, tmp_path):
+    db_file = tmp_path / "jobs.db"
+    _seed_job(db_file, job_id="j1", title="编译器工程师", company="Moonshot")
+    storage.set_application_status(
+        db_file, "j1", "applied", note='内推, "优先级"\n下周', follow_up_at="2026-12-25"
+    )
+
+    resp = client.get("/api/applications/export.csv")
+
+    assert resp.status_code == 200
+    assert resp.mimetype == "text/csv"
+    assert "attachment" in resp.headers["Content-Disposition"]
+    text = resp.get_data(as_text=True)
+    assert text.startswith("﻿")
+    rows = _read_csv_rows(text)
+    assert rows[0] == [
+        "job_id", "job_title", "company_name", "status", "note", "follow_up_at", "updated_at",
+    ]
+    assert len(rows) == 2
+    row = rows[1]
+    assert row[0] == "j1"
+    assert row[1] == "编译器工程师"
+    assert row[2] == "Moonshot"
+    assert row[3] == "applied"
+    assert row[4] == '内推, "优先级"\n下周'
+    assert row[5] == "2026-12-25"
+    assert row[6]
+
+
+def test_export_applications_csv_empty_db_has_only_header(client):
+    resp = client.get("/api/applications/export.csv")
+
+    assert resp.status_code == 200
+    rows = _read_csv_rows(resp.get_data(as_text=True))
+    assert len(rows) == 1
+    assert rows[0][0] == "job_id"

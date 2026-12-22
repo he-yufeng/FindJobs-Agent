@@ -19,6 +19,8 @@ sequence number.
 from __future__ import annotations
 
 import ast
+import csv
+import io
 import json
 import sqlite3
 from datetime import date, datetime, timedelta, timezone
@@ -392,6 +394,42 @@ def load_applications(
     with _connect(db_path) as conn:
         rows = conn.execute(query, params).fetchall()
     return [dict(row) for row in rows]
+
+
+APPLICATION_CSV_COLUMNS = [
+    "job_id",
+    "job_title",
+    "company_name",
+    "status",
+    "note",
+    "follow_up_at",
+    "updated_at",
+]
+
+
+def applications_csv(db_path: str | Path) -> str:
+    """Export the application board as CSV, including job title and company."""
+    items = load_applications(db_path)
+    jobs_by_id = {}
+    if items:
+        jobs_by_id = {str(job.get("job_id")): job for job in load_jobs(db_path)}
+    output = io.StringIO()
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(APPLICATION_CSV_COLUMNS)
+    for item in items:
+        job = jobs_by_id.get(item["job_id"], {})
+        writer.writerow(
+            [
+                item["job_id"],
+                job.get("job_title", ""),
+                job.get("company_name", ""),
+                item["status"],
+                item.get("note") or "",
+                item.get("follow_up_at") or "",
+                item.get("updated_at") or "",
+            ]
+        )
+    return output.getvalue()
 
 
 def application_summary(db_path: str | Path, *, today: str | None = None) -> dict:

@@ -71,3 +71,7 @@ export function getApplicationHistory(jobId: string): Promise<ApplicationHistory
     `/api/applications/${encodeURIComponent(jobId)}/history`,
   );
 }
+
+export function applicationsExportCsvUrl(): string {
+  return '/api/applications/export.csv';
+}
