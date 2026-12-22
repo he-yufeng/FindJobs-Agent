@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 import pandas as pd
-from flask import Flask, request, jsonify, send_file
+from flask import Flask, Response, request, jsonify, send_file
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
 
@@ -584,6 +584,21 @@ def get_application_summary():
         return jsonify({'success': True, **summary}), 200
     except Exception as e:
         logging.error(f"读取投递汇总失败: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/applications/export.csv', methods=['GET'])
+def export_applications_csv():
+    """导出投递看板为带 BOM 的 UTF-8 CSV，便于 Excel 直接打开"""
+    try:
+        payload = storage.applications_csv(ROOT_DIR / 'jobs.db')
+        return Response(
+            '﻿' + payload,
+            mimetype='text/csv',
+            headers={'Content-Disposition': 'attachment; filename="applications.csv"'},
+        )
+    except Exception as e:
+        logging.error(f"导出投递看板失败: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 

@@ -1,7 +1,8 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
-import { History as HistoryIcon, KanbanSquare, Trash2 } from 'lucide-react';
+import { Download, History as HistoryIcon, KanbanSquare, Trash2 } from 'lucide-react';
 import {
   ApplicationHistoryEvent,
+  applicationsExportCsvUrl,
   getApplicationHistory,
   getApplications,
   removeApplication,
@@ -137,11 +138,18 @@ export default function ApplicationsPage() {
         <KanbanSquare className="w-6 h-6 text-blue-600" />
         <h1 className="text-2xl font-semibold text-gray-900">投递看板</h1>
         <span className="text-sm text-gray-500">{items.length} 个在跟踪的岗位</span>
+        <a
+          href={applicationsExportCsvUrl()}
+          download="applications.csv"
+          className="ml-auto inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-blue-600 hover:bg-blue-50"
+        >
+          <Download className="w-4 h-4" /> 导出 CSV
+        </a>
         <select
           aria-label="按跟进日期筛选"
           value={due}
           onChange={e => setDue(e.target.value)}
-          className="ml-auto rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700"
+          className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700"
         >
           <option value="">全部跟进日期</option>
           <option value="overdue">已逾期</option>
