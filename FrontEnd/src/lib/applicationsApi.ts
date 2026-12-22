@@ -79,3 +79,23 @@ export function applicationsExportCsvUrl(): string {
 export function applicationsExportIcsUrl(): string {
   return '/api/applications/calendar.ics';
 }
+
+export interface ApplicationImportResult {
+  success: boolean;
+  rows: number;
+  imported: number;
+  created: number;
+  updated: number;
+  unchanged: number;
+}
+
+export async function importApplicationsCsv(file: File): Promise<ApplicationImportResult> {
+  const form = new FormData();
+  form.append('file', file);
+  const resp = await fetch('/api/applications/import.csv', { method: 'POST', body: form });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok || data.success === false) {
+    throw new Error(data.error || `导入失败 (${resp.status})`);
+  }
+  return data as ApplicationImportResult;
+}

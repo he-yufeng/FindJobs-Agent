@@ -432,6 +432,141 @@ def applications_csv(db_path: str | Path) -> str:
     return output.getvalue()
 
 
+class ApplicationCsvError(ValueError):
+    """One or more CSV rows failed validation; no rows were written."""
+
+    def __init__(self, errors: list[dict]):
+        self.errors = errors
+        summary = "; ".join(f"row {item['row']}: {item['error']}" for item in errors[:5])
+        if len(errors) > 5:
+            summary += f"; and {len(errors) - 5} more"
+        super().__init__(f"invalid applications CSV ({summary})")
+
+
+def import_applications_csv(db_path: str | Path, text: str) -> dict:
+    """Create or update tracked applications from exported CSV text.
+
+    Every row is validated before anything is written, so one bad status or
+    date rejects the whole file. Rows whose status, note and follow-up date
+    already match are left untouched and do not append history events.
+    """
+    if text.startswith("﻿"):
+        text = text[1:]
+    reader = csv.DictReader(io.StringIO(text))
+    if reader.fieldnames is None:
+        raise ApplicationCsvError([{"row": 1, "error": "CSV must include a header row"}])
+    columns = {}
+    for name in reader.fieldnames:
+        key = (name or "").strip().lower()
+        if key and key not in columns:
+            columns[key] = name
+    missing = [column for column in ("job_id", "status") if column not in columns]
+    if missing:
+        raise ApplicationCsvError(
+            [{"row": 1, "error": f"missing required column: {column}"} for column in missing]
+        )
+
+    rows = []
+    errors = []
+    first_rows: dict[str, int] = {}
+    for row_num, raw in enumerate(reader, start=2):
+        values = {key: raw.get(source) for key, source in columns.items()}
+        job_id = (values.get("job_id") or "").strip()
+        status = (values.get("status") or "").strip()
+        note = (values.get("note") or "").strip()
+        follow_up_raw = (values.get("follow_up_at") or "").strip()
+        row_errors = []
+        if not job_id:
+            row_errors.append("job_id is required")
+        elif job_id in first_rows:
+            row_errors.append(
+                f"duplicate job_id '{job_id}' (first on row {first_rows[job_id]})"
+            )
+        if status not in APPLICATION_STATUSES:
+            row_errors.append(f"unknown status '{status}'")
+        try:
+            follow_up_at = _normalize_follow_up_at(follow_up_raw)
+        except ValueError:
+            follow_up_at = None
+            row_errors.append("follow_up_at must be YYYY-MM-DD")
+        if row_errors:
+            errors.extend({"row": row_num, "error": message} for message in row_errors)
+            continue
+        first_rows[job_id] = row_num
+        rows.append({
+            "job_id": job_id,
+            "status": status,
+            "note": note,
+            "follow_up_at": follow_up_at,
+            "job_title": (values.get("job_title") or "").strip(),
+            "company_name": (values.get("company_name") or "").strip(),
+        })
+    if errors:
+        raise ApplicationCsvError(errors)
+
+    init_db(db_path)
+    now = datetime.now(timezone.utc).isoformat()
+    created = updated = unchanged = 0
+    with _connect(db_path) as conn:
+        existing = {
+            row["job_id"]: dict(row)
+            for row in conn.execute(
+                "SELECT job_id, status, note, follow_up_at FROM applications"
+            )
+        }
+        job_ids = {str(row[0]) for row in conn.execute("SELECT job_id FROM jobs")}
+        for row in rows:
+            job_id = row["job_id"]
+            if job_id not in job_ids and (row["job_title"] or row["company_name"]):
+                job_row = {column: "" for column in JOB_COLUMNS}
+                job_row.update({
+                    "job_id": job_id,
+                    "job_title": row["job_title"],
+                    "company_name": row["company_name"],
+                })
+                conn.execute(
+                    _INSERT, tuple(cell_text(job_row.get(col)) for col in JOB_COLUMNS)
+                )
+                job_ids.add(job_id)
+            current = existing.get(job_id)
+            if (
+                current is not None
+                and current["status"] == row["status"]
+                and current["note"] == row["note"]
+                and current["follow_up_at"] == row["follow_up_at"]
+            ):
+                unchanged += 1
+                continue
+            if current is None:
+                created += 1
+            else:
+                updated += 1
+            conn.execute(
+                "INSERT OR REPLACE INTO applications"
+                " (job_id, status, note, updated_at, follow_up_at)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (job_id, row["status"], row["note"], now, row["follow_up_at"]),
+            )
+            conn.execute(
+                "INSERT INTO application_events"
+                " (job_id, status, note, follow_up_at, recorded_at)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (job_id, row["status"], row["note"], row["follow_up_at"], now),
+            )
+            existing[job_id] = {
+                "status": row["status"],
+                "note": row["note"],
+                "follow_up_at": row["follow_up_at"],
+            }
+    return {
+        "rows": len(rows),
+        "imported": created + updated,
+        "created": created,
+        "updated": updated,
+        "unchanged": unchanged,
+    }
+
+
 def _ics_escape(text: str) -> str:
     return (
         str(text)

@@ -422,3 +422,178 @@ def test_export_applications_ics_empty_db_route(client):
     assert resp.mimetype == "text/calendar"
     text = resp.get_data(as_text=True)
     assert "BEGIN:VCALENDAR" in text and "BEGIN:VEVENT" not in text
+
+
+def test_import_applications_csv_roundtrips_export_and_restores_jobs(db_path, tmp_path):
+    _seed_job(db_path, job_id="j1", title="编译器工程师", company="Moonshot")
+    _seed_job(db_path, job_id="j2", title="推理工程师", company="DeepSeek")
+    storage.set_application_status(
+        db_path, "j1", "applied", note='内推, "优先级"\n下周', follow_up_at="2026-12-25"
+    )
+    storage.set_application_status(db_path, "j2", "bookmarked")
+    exported = storage.applications_csv(db_path)
+    restored = tmp_path / "restored.db"
+
+    result = storage.import_applications_csv(restored, "﻿" + exported)
+
+    assert result == {"rows": 2, "imported": 2, "created": 2, "updated": 0, "unchanged": 0}
+    items = {item["job_id"]: item for item in storage.load_applications(restored)}
+    assert items["j1"]["status"] == "applied"
+    assert items["j1"]["note"] == '内推, "优先级"\n下周'
+    assert items["j1"]["follow_up_at"] == "2026-12-25"
+    assert items["j2"]["follow_up_at"] is None
+    jobs = {job["job_id"]: job for job in storage.load_jobs(restored)}
+    assert jobs["j1"]["job_title"] == "编译器工程师"
+    assert jobs["j1"]["company_name"] == "Moonshot"
+    assert jobs["j2"]["job_title"] == "推理工程师"
+    assert jobs["j2"]["company_name"] == "DeepSeek"
+    history = storage.load_application_history(restored, "j1")
+    assert [(event["status"], event["note"]) for event in history] == [
+        ("applied", '内推, "优先级"\n下周')
+    ]
+
+
+def test_import_applications_csv_updates_changed_rows_only(db_path):
+    storage.set_application_status(db_path, "j1", "bookmarked", note="old")
+    storage.set_application_status(
+        db_path, "j2", "applied", note="same", follow_up_at="2026-12-20"
+    )
+    csv_text = (
+        "job_id,job_title,company_name,status,note,follow_up_at,updated_at\n"
+        "j1,,,interview,new,2026-12-24,ignored\n"
+        "j2,,,applied,same,2026-12-20,ignored\n"
+        "j3,,,offer,new offer,,ignored\n"
+    )
+
+    result = storage.import_applications_csv(db_path, csv_text)
+
+    assert result == {"rows": 3, "imported": 2, "created": 1, "updated": 1, "unchanged": 1}
+    items = {item["job_id"]: item for item in storage.load_applications(db_path)}
+    assert items["j1"]["status"] == "interview"
+    assert items["j1"]["note"] == "new"
+    assert items["j1"]["follow_up_at"] == "2026-12-24"
+    assert items["j3"]["status"] == "offer" and items["j3"]["follow_up_at"] is None
+    assert [event["status"] for event in storage.load_application_history(db_path, "j1")] == [
+        "interview", "bookmarked"
+    ]
+    assert [event["status"] for event in storage.load_application_history(db_path, "j2")] == [
+        "applied"
+    ]
+    assert [event["status"] for event in storage.load_application_history(db_path, "j3")] == [
+        "offer"
+    ]
+
+
+def test_import_applications_csv_rejects_invalid_rows_without_writing(db_path):
+    storage.set_application_status(db_path, "keep", "applied", note="existing")
+    bad = (
+        "job_id,status,note,follow_up_at\n"
+        "new,applied,ok,2026-12-24\n"
+        ",applied,missing id,\n"
+        "bad-status,ghosted,,\n"
+        "bad-date,applied,,2026-02-30\n"
+        "new,interview,dup,\n"
+    )
+
+    with pytest.raises(storage.ApplicationCsvError) as excinfo:
+        storage.import_applications_csv(db_path, bad)
+
+    errors = excinfo.value.errors
+    assert {"row": 3, "error": "job_id is required"} in errors
+    assert {"row": 4, "error": "unknown status 'ghosted'"} in errors
+    assert {"row": 5, "error": "follow_up_at must be YYYY-MM-DD"} in errors
+    assert {"row": 6, "error": "duplicate job_id 'new' (first on row 2)"} in errors
+    assert [item["job_id"] for item in storage.load_applications(db_path)] == ["keep"]
+
+
+def test_import_applications_csv_requires_header_columns(tmp_path):
+    with pytest.raises(storage.ApplicationCsvError) as missing:
+        storage.import_applications_csv(tmp_path / "x.db", "job_id,note\nj1,hi\n")
+    assert missing.value.errors == [{"row": 1, "error": "missing required column: status"}]
+
+    with pytest.raises(storage.ApplicationCsvError) as empty:
+        storage.import_applications_csv(tmp_path / "x.db", "")
+    assert empty.value.errors == [{"row": 1, "error": "CSV must include a header row"}]
+
+
+def test_import_applications_csv_accepts_bom_crlf_and_reordered_columns(db_path):
+    _seed_job(db_path, job_id="j1")
+    text = "﻿ Note , follow_up_at ,JOB_ID,Status\r\n内推,2026-12-25,j1,applied\r\n"
+
+    result = storage.import_applications_csv(db_path, text)
+
+    assert result == {"rows": 1, "imported": 1, "created": 1, "updated": 0, "unchanged": 0}
+    item = storage.load_applications(db_path)[0]
+    assert item["job_id"] == "j1"
+    assert item["note"] == "内推"
+    assert item["follow_up_at"] == "2026-12-25"
+
+
+def test_import_applications_csv_header_only_is_noop(db_path):
+    result = storage.import_applications_csv(db_path, "job_id,status\r\n")
+
+    assert result == {"rows": 0, "imported": 0, "created": 0, "updated": 0, "unchanged": 0}
+    assert storage.load_applications(db_path) == []
+
+
+def test_import_applications_csv_route_roundtrip(client, tmp_path):
+    db_file = tmp_path / "jobs.db"
+    _seed_job(db_file, job_id="j1", title="编译器工程师", company="Moonshot")
+    storage.set_application_status(
+        db_file, "j1", "applied", note="内推", follow_up_at="2026-12-25"
+    )
+    exported = storage.applications_csv(db_file)
+    storage.delete_application(db_file, "j1")
+
+    resp = client.post(
+        "/api/applications/import.csv",
+        data={"file": (io.BytesIO(("﻿" + exported).encode("utf-8")), "applications.csv")},
+        content_type="multipart/form-data",
+    )
+
+    assert resp.status_code == 200
+    assert resp.get_json() == {
+        "success": True, "rows": 1, "imported": 1, "created": 1, "updated": 0, "unchanged": 0,
+    }
+    items = client.get("/api/applications").get_json()["applications"]
+    assert len(items) == 1
+    assert items[0]["job_id"] == "j1"
+    assert items[0]["status"] == "applied"
+    assert items[0]["note"] == "内推"
+    assert items[0]["follow_up_at"] == "2026-12-25"
+    assert items[0]["job_title"] == "编译器工程师"
+
+    raw = client.post(
+        "/api/applications/import.csv",
+        data="job_id,status\nj2,bookmarked\n",
+        content_type="text/csv",
+    )
+    assert raw.status_code == 200
+    assert raw.get_json()["created"] == 1
+
+
+def test_import_applications_csv_route_returns_row_errors(client):
+    resp = client.post(
+        "/api/applications/import.csv",
+        data="job_id,status\nj1,ghosted\n",
+        content_type="text/csv",
+    )
+
+    assert resp.status_code == 400
+    body = resp.get_json()
+    assert body["success"] is False
+    assert "unknown status 'ghosted'" in body["error"]
+    assert body["errors"] == [{"row": 2, "error": "unknown status 'ghosted'"}]
+    assert client.get("/api/applications").get_json()["applications"] == []
+
+    empty = client.post("/api/applications/import.csv", data=b"", content_type="text/csv")
+    assert empty.status_code == 400
+    assert "empty" in empty.get_json()["error"]
+
+    invalid_utf8 = client.post(
+        "/api/applications/import.csv",
+        data=b"\xff\xfejob_id,status\nj1,applied\n",
+        content_type="text/csv",
+    )
+    assert invalid_utf8.status_code == 400
+    assert "UTF-8" in invalid_utf8.get_json()["error"]
