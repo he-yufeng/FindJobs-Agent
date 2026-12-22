@@ -602,6 +602,21 @@ def export_applications_csv():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+@app.route('/api/applications/calendar.ics', methods=['GET'])
+def export_applications_ics():
+    """导出带跟进日期的投递为全天 iCalendar 事件"""
+    try:
+        payload = storage.applications_ics(ROOT_DIR / 'jobs.db')
+        return Response(
+            payload,
+            mimetype='text/calendar',
+            headers={'Content-Disposition': 'attachment; filename="applications-follow-ups.ics"'},
+        )
+    except Exception as e:
+        logging.error(f"导出投递日历失败: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @app.route('/api/applications/<job_id>', methods=['PUT'])
 def upsert_application(job_id: str):
     """标记或更新一个岗位的投递状态"""

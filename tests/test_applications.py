@@ -2,7 +2,7 @@ import csv
 import io
 import json
 import sqlite3
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 
@@ -349,3 +349,76 @@ def test_export_applications_csv_empty_db_has_only_header(client):
     rows = _read_csv_rows(resp.get_data(as_text=True))
     assert len(rows) == 1
     assert rows[0][0] == "job_id"
+
+
+def _unfold_ics(text):
+    return text.replace("\r\n ", "").split("\r\n")
+
+
+def test_applications_ics_exports_all_day_follow_up_events(db_path):
+    _seed_job(db_path, job_id="j1", title="编译器, 工程师; 资深", company="Moon\\shot")
+    _seed_job(db_path, job_id="j2", title="无跟进岗位", company="Other")
+    storage.set_application_status(
+        db_path, "j1", "applied", note="内推\n第二行; 优先, 高", follow_up_at="2026-12-25"
+    )
+    storage.set_application_status(db_path, "j2", "bookmarked")
+
+    text = storage.applications_ics(db_path, now=datetime(2026, 12, 22, 9, 30, 5, tzinfo=timezone.utc))
+
+    assert text.endswith("\r\n")
+    assert all(len(line.encode("utf-8")) <= 75 for line in text.split("\r\n"))
+    lines = _unfold_ics(text)
+    assert lines[0] == "BEGIN:VCALENDAR"
+    assert "VERSION:2.0" in lines
+    assert "DTSTAMP:20261222T093005Z" in lines
+    assert lines.count("BEGIN:VEVENT") == 1
+    assert "UID:findjobs-j1@applications.local" in lines
+    assert "DTSTART;VALUE=DATE:20261225" in lines
+    assert "DTEND;VALUE=DATE:20261226" in lines
+    assert "SUMMARY:编译器\\, 工程师\\; 资深 @ Moon\\\\shot" in lines
+    assert "DESCRIPTION:状态: applied\\n备注: 内推\\n第二行\\; 优先\\, 高" in lines
+    assert not any("j2" in line for line in lines)
+    assert lines[-2:] == ["END:VCALENDAR", ""]
+
+
+def test_applications_ics_folds_long_lines_and_empty_db_is_valid(tmp_path):
+    db_file = tmp_path / "jobs.db"
+    _seed_job(db_file, job_id="j1", title="长标题" * 20, company="公司")
+    storage.set_application_status(
+        db_file, "j1", "interview", note="长备注" * 40, follow_up_at="2026-12-31"
+    )
+
+    text = storage.applications_ics(db_file, now=datetime(2026, 12, 22, tzinfo=timezone.utc))
+    raw_lines = text.split("\r\n")
+    assert all(len(line.encode("utf-8")) <= 75 for line in raw_lines)
+    assert any(line.startswith(" ") for line in raw_lines)
+    assert "SUMMARY:" + "长标题" * 20 + " @ 公司" in _unfold_ics(text)
+
+    empty = storage.applications_ics(tmp_path / "missing.db", now=datetime(2026, 12, 22, tzinfo=timezone.utc))
+    assert "BEGIN:VEVENT" not in empty
+    assert empty.startswith("BEGIN:VCALENDAR\r\n") and empty.endswith("END:VCALENDAR\r\n")
+
+
+def test_export_applications_ics_route(client, tmp_path):
+    db_file = tmp_path / "jobs.db"
+    _seed_job(db_file, job_id="j1", title="编译器工程师", company="Moonshot")
+    storage.set_application_status(db_file, "j1", "applied", note="内推", follow_up_at="2026-12-25")
+
+    resp = client.get("/api/applications/calendar.ics")
+
+    assert resp.status_code == 200
+    assert resp.mimetype == "text/calendar"
+    assert "attachment" in resp.headers["Content-Disposition"]
+    text = resp.get_data(as_text=True)
+    assert "BEGIN:VCALENDAR" in text and "BEGIN:VEVENT" in text
+    assert "DTSTART;VALUE=DATE:20261225" in _unfold_ics(text)
+    assert "SUMMARY:编译器工程师 @ Moonshot" in _unfold_ics(text)
+
+
+def test_export_applications_ics_empty_db_route(client):
+    resp = client.get("/api/applications/calendar.ics")
+
+    assert resp.status_code == 200
+    assert resp.mimetype == "text/calendar"
+    text = resp.get_data(as_text=True)
+    assert "BEGIN:VCALENDAR" in text and "BEGIN:VEVENT" not in text

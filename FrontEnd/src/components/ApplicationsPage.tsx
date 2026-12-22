@@ -1,8 +1,9 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
-import { Download, History as HistoryIcon, KanbanSquare, Trash2 } from 'lucide-react';
+import { Calendar, Download, History as HistoryIcon, KanbanSquare, Trash2 } from 'lucide-react';
 import {
   ApplicationHistoryEvent,
   applicationsExportCsvUrl,
+  applicationsExportIcsUrl,
   getApplicationHistory,
   getApplications,
   removeApplication,
@@ -144,6 +145,13 @@ export default function ApplicationsPage() {
           className="ml-auto inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-blue-600 hover:bg-blue-50"
         >
           <Download className="w-4 h-4" /> 导出 CSV
+        </a>
+        <a
+          href={applicationsExportIcsUrl()}
+          download="applications-follow-ups.ics"
+          className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-blue-600 hover:bg-blue-50"
+        >
+          <Calendar className="w-4 h-4" /> 导出日历
         </a>
         <select
           aria-label="按跟进日期筛选"
