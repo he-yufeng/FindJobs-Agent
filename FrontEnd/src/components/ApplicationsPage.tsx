@@ -1,11 +1,12 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
-import { Calendar, Download, History as HistoryIcon, KanbanSquare, Trash2 } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Calendar, Download, History as HistoryIcon, KanbanSquare, Trash2, Upload } from 'lucide-react';
 import {
   ApplicationHistoryEvent,
   applicationsExportCsvUrl,
   applicationsExportIcsUrl,
   getApplicationHistory,
   getApplications,
+  importApplicationsCsv,
   removeApplication,
   setApplicationStatus,
   TrackedApplication,
@@ -14,6 +15,7 @@ import {
   applicationStatusLabel,
   formatApplicationEventTime,
 } from '../lib/applicationHistory.mts';
+import { formatApplicationImportSummary } from '../lib/applicationImport.mts';
 
 const STATUS_COLORS: Record<string, string> = {
   bookmarked: 'bg-gray-100 text-gray-700',
@@ -35,6 +37,9 @@ export default function ApplicationsPage() {
   const [historyByJob, setHistoryByJob] = useState<Record<string, ApplicationHistoryEvent[]>>({});
   const [historyLoading, setHistoryLoading] = useState<string | null>(null);
   const [due, setDue] = useState('');
+  const [importing, setImporting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
@@ -133,16 +138,51 @@ export default function ApplicationsPage() {
     }
   };
 
+  const importCsv = async (file: File) => {
+    setImporting(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await importApplicationsCsv(file);
+      setNotice(formatApplicationImportSummary(result));
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '导入失败');
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex items-center space-x-3 mb-6">
         <KanbanSquare className="w-6 h-6 text-blue-600" />
         <h1 className="text-2xl font-semibold text-gray-900">投递看板</h1>
         <span className="text-sm text-gray-500">{items.length} 个在跟踪的岗位</span>
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={importing}
+          className="ml-auto inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-blue-600 hover:bg-blue-50 disabled:opacity-60"
+        >
+          <Upload className="w-4 h-4" /> {importing ? '导入中…' : '导入 CSV'}
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".csv,text/csv"
+          aria-label="选择投递 CSV 文件"
+          className="hidden"
+          onChange={e => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) importCsv(file);
+          }}
+        />
         <a
           href={applicationsExportCsvUrl()}
           download="applications.csv"
-          className="ml-auto inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-blue-600 hover:bg-blue-50"
+          className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-blue-600 hover:bg-blue-50"
         >
           <Download className="w-4 h-4" /> 导出 CSV
         </a>
@@ -169,6 +209,12 @@ export default function ApplicationsPage() {
         <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
           <button className="ml-3 underline" onClick={load}>重试</button>
+        </div>
+      )}
+
+      {notice && (
+        <div className="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">
+          {notice}
         </div>
       )}
 

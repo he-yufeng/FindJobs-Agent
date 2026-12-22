@@ -602,6 +602,27 @@ def export_applications_csv():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+@app.route('/api/applications/import.csv', methods=['POST'])
+def import_applications_csv():
+    """导入投递看板 CSV（导出文件或表格软件编辑后的版本），全部校验通过才写入"""
+    try:
+        upload = request.files.get('file')
+        raw = upload.read() if upload else request.get_data()
+        if not raw or not raw.strip():
+            return jsonify({'success': False, 'error': 'CSV file is empty'}), 400
+        try:
+            text = raw.decode('utf-8-sig')
+        except UnicodeDecodeError:
+            return jsonify({'success': False, 'error': 'CSV must be UTF-8 encoded'}), 400
+        result = storage.import_applications_csv(ROOT_DIR / 'jobs.db', text)
+        return jsonify({'success': True, **result}), 200
+    except storage.ApplicationCsvError as e:
+        return jsonify({'success': False, 'error': str(e), 'errors': e.errors}), 400
+    except Exception as e:
+        logging.error(f"导入投递看板失败: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @app.route('/api/applications/calendar.ics', methods=['GET'])
 def export_applications_ics():
     """导出带跟进日期的投递为全天 iCalendar 事件"""
