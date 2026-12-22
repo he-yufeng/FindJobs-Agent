@@ -432,6 +432,83 @@ def applications_csv(db_path: str | Path) -> str:
     return output.getvalue()
 
 
+def _ics_escape(text: str) -> str:
+    return (
+        str(text)
+        .replace("\\", "\\\\")
+        .replace("\r\n", "\n")
+        .replace("\r", "\n")
+        .replace("\n", "\\n")
+        .replace(";", "\\;")
+        .replace(",", "\\,")
+    )
+
+
+def _fold_ics_line(line: str) -> str:
+    """Fold one content line to at most 75 UTF-8 octets without splitting characters."""
+    parts: list[str] = []
+    current = ""
+    size = 0
+    limit = 75
+    for char in line:
+        encoded = len(char.encode("utf-8"))
+        if size + encoded > limit:
+            parts.append(current)
+            current = " "
+            size = 1
+            limit = 75
+        current += char
+        size += encoded
+    parts.append(current)
+    return "\r\n".join(parts)
+
+
+def applications_ics(db_path: str | Path, *, now: datetime | None = None) -> str:
+    """Export follow-up dates as an all-day iCalendar feed."""
+    items = [item for item in load_applications(db_path) if item.get("follow_up_at")]
+    jobs_by_id = {}
+    if items:
+        jobs_by_id = {str(job.get("job_id")): job for job in load_jobs(db_path)}
+    stamp = now or datetime.now(timezone.utc)
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    dtstamp = stamp.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//FindJobs-Agent//Application Follow-ups//EN",
+        "CALSCALE:GREGORIAN",
+        "X-WR-CALNAME:FindJobs 投递跟进",
+    ]
+    events = []
+    for item in items:
+        try:
+            day = date.fromisoformat(item["follow_up_at"])
+        except (TypeError, ValueError):
+            continue
+        events.append((day, item["job_id"], item))
+    for day, job_id, item in sorted(events, key=lambda entry: (entry[0], entry[1])):
+        job = jobs_by_id.get(job_id, {})
+        title = job.get("job_title") or job_id
+        company = job.get("company_name") or ""
+        summary = f"{title} @ {company}" if company else str(title)
+        description = f"状态: {item['status']}"
+        if item.get("note"):
+            description += f"\n备注: {item['note']}"
+        lines.extend([
+            "BEGIN:VEVENT",
+            f"UID:{_ics_escape(f'findjobs-{job_id}@applications.local')}",
+            f"DTSTAMP:{dtstamp}",
+            f"DTSTART;VALUE=DATE:{day.strftime('%Y%m%d')}",
+            f"DTEND;VALUE=DATE:{(day + timedelta(days=1)).strftime('%Y%m%d')}",
+            f"SUMMARY:{_ics_escape(summary)}",
+            f"DESCRIPTION:{_ics_escape(description)}",
+            "END:VEVENT",
+        ])
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(_fold_ics_line(line) for line in lines) + "\r\n"
+
+
 def application_summary(db_path: str | Path, *, today: str | None = None) -> dict:
     """Pipeline totals, follow-up buckets and recent status-change volume."""
     today = today or date.today().isoformat()

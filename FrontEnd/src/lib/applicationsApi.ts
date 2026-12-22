@@ -75,3 +75,7 @@ export function getApplicationHistory(jobId: string): Promise<ApplicationHistory
 export function applicationsExportCsvUrl(): string {
   return '/api/applications/export.csv';
 }
+
+export function applicationsExportIcsUrl(): string {
+  return '/api/applications/calendar.ics';
+}
