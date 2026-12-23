@@ -235,6 +235,20 @@ findjobs --landingjobs --landingjobs-max 100
 python -m findjobs.landingjobs_source -m 50
 ```
 
+第十五个内置源 **Recruitee** 读取免 key 的公开 offers API `https://{company}.recruitee.com/api/offers/`，按公司 subdomain 一次调用。每条 offer 自带标题、部门、地点、HTML 描述与任职要求、雇佣类型、remote/hybrid/on-site 标记、薪资上下界与币种/周期、标签、发布/更新/关闭日期和 Recruitee 的 careers URL 与 apply URL。只保留 published 状态的岗位；适配器把 HTML 清成纯文本，`source_url` 保留 careers URL，`apply_url` 用申请链接，返回 404 的招聘板直接跳过。默认关闭：
+
+```bash
+findjobs --recruitee --recruitee-companies bunq,personio --recruitee-max 100
+python -m findjobs.recruitee_source -m 50
+```
+
+第十六个内置源 **Jobspresso** 读取免 key 的公开 RSS `jobspresso.co/feed/?post_type=job_listing`（最新 20 条、无分页）。每条 item 自带职位标题、形如 `Company<br>⚲&nbsp;United States` 的 `dc:creator`（适配器拆成公司与地点）、`link`/`guid` 里的规范岗位链接、RFC 2822 发布时间、`content:encoded` 里的完整 HTML 描述（为空时回退到 `description`）、post id 和公司 logo。所有岗位标记为远程，描述清成纯文本，`source_url` 和 `apply_url` 都保留规范岗位链接。默认关闭：
+
+```bash
+findjobs --jobspresso --jobspresso-max 100
+python -m findjobs.jobspresso_source -m 50
+```
+
 筛选词表（技能 slug、国家码、枚举值）运行时从 `/api/v1/jobs/facets` 拉取，代码里不硬编码。
 
 ### 岗位数据来源
@@ -264,6 +278,8 @@ python -m findjobs.landingjobs_source -m 50
 | We Work Remotely | `weworkremotely.com/remote-jobs.rss` | 免 key 公开远程岗位 RSS（最新 100 条、无分页）；公司与标题按第一个冒号分隔，自带地区/州/国家、技能、分类、雇佣类型、清洗为纯文本的 HTML 描述、发布/过期日期、logo 与规范岗位链接。`--weworkremotely` 开启并配 `--weworkremotely-max`，2026-12-19 实测在线（100 条中 99 个唯一岗位，1 条重复 guid 已跳过） |
 | Working Nomads | `workingnomads.com/api/exposed_jobs/` | 免 key 公开远程岗位 JSON 列表（无分页）；自带公司、标题、清洗为纯文本的 HTML 描述、分类、地点、标签与发布时间、Working Nomads 岗位链接。`--workingnomads` 开启并配 `--workingnomads-max`，2026-12-20 实测在线（38 个唯一岗位） |
 | Landing.jobs | `landing.jobs/api/v1/jobs` | 免 key 公开岗位 JSON API，按 `limit`（单页最多 50 条）和 `offset` 分页；公司 slug 从 `/at/<slug>/...` 岗位 URL 提取，自带 HTML 职责描述、任职要求、加分项、福利、地点、标签、岗位类型、薪资区间与币种、发布/过期日期和岗位链接。`--landingjobs` 开启并配 `--landingjobs-max`，2026-12-20 实测在线（跨两页 60 个唯一岗位） |
+| Recruitee 招聘板 | `{company}.recruitee.com/api/offers/` | 免 key 公开 offers JSON（按公司 subdomain 一次调用）；标题、部门、地点、HTML 描述与任职要求、雇佣类型、remote/hybrid/on-site、薪资区间与币种/周期、标签、发布/更新/关闭日期和 careers/apply URL 齐全。`--recruitee` 开启并配 `--recruitee-companies`；2026-12-23 实测 bunq 有 20 条岗位 |
+| Jobspresso | `jobspresso.co/feed/?post_type=job_listing` | 免 key 公开远程岗位 RSS（最新 20 条、无分页）；标题、从 `dc:creator` 拆出的公司与地点、清洗为纯文本的完整 `content:encoded` HTML 描述、发布时间、post id、logo 与规范岗位链接齐全。`--jobspresso` 开启并配 `--jobspresso-max`，2026-12-23 实测在线（20 条） |
 
 `data/latest_jobs.json` 是最近一次抓取的快照，共 1,180 条岗位（以上 4 家，2026-09-24 刷新），已提交进仓库，不重新爬也有真实数据可跑。`data/latest_enriched.jsonl` 是同一批岗位跑完 LLM 分析的结果（学历、专业要求、带评分的技能标签、岗位族分类），网站和匹配开箱即用，零 API 花费。
 
