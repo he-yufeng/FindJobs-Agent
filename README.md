@@ -242,6 +242,13 @@ findjobs --recruitee --recruitee-companies bunq,personio --recruitee-max 100
 python -m findjobs.recruitee_source -m 50
 ```
 
+A sixteenth bundled source, **Jobspresso**, reads the key-less public RSS feed at `jobspresso.co/feed/?post_type=job_listing` (latest 20 items, no pagination). Each item carries the job title, a `dc:creator` field shaped `Company<br>⚲&nbsp;United States` that the adapter splits into company and location, a canonical job URL in `link` and `guid`, an RFC 2822 publish date, the full HTML description in `content:encoded` (falling back to `description` when empty), a post id and a company logo. Every row is marked remote, the description is cleaned to plain text, and both `source_url` and `apply_url` keep the canonical job URL. It is off by default:
+
+```bash
+findjobs --jobspresso --jobspresso-max 100
+python -m findjobs.jobspresso_source -m 50
+```
+
 Filter vocabularies are read from `/api/v1/jobs/facets` at runtime instead of being hardcoded.
 
 ### Job data sources
@@ -272,6 +279,7 @@ Last full verification 2026-10-13 (`python scripts/verify_crawlers_v2.py` reruns
 | Working Nomads | `workingnomads.com/api/exposed_jobs/` | key-less public remote-job JSON list (no pagination); company, title, HTML description cleaned to text, category, location, tags and publish time, plus Working Nomads job URL included. Opt in with `--workingnomads` (plus `--workingnomads-max`), verified live 2026-12-20 with 38 unique jobs |
 | Landing.jobs | `landing.jobs/api/v1/jobs` | key-less public job JSON API with `limit` (up to 50 rows per page) and `offset` pagination; company slug parsed from `/at/<slug>/...` job URLs, HTML role description, requirements, nice-to-have items, perks, locations, tags, job type, salary bounds and currency, publish/expiry dates and job URL included. Opt in with `--landingjobs` (plus `--landingjobs-max`), verified live 2026-12-20 with 60 unique jobs across two offset pages |
 | Recruitee board | `{company}.recruitee.com/api/offers/` | key-less public offers JSON (one call per company subdomain); title, department, location, HTML description and requirements, employment type, remote/hybrid/on-site, salary bounds and currency/period, tags, publish/update/close dates and careers/apply URL included. Opt in with `--recruitee` (plus `--recruitee-companies`); verified live 2026-12-23 with 20 offers on bunq |
+| Jobspresso | `jobspresso.co/feed/?post_type=job_listing` | key-less public remote-job RSS feed (latest 20 items, no pagination); title, company and location split from `dc:creator`, full HTML description from `content:encoded` cleaned to text, publish date, post id, logo and canonical job URL included. Opt in with `--jobspresso` (plus `--jobspresso-max`), verified live 2026-12-23 with 20 items |
 
 `data/latest_jobs.json` holds the latest snapshot: 1,180 postings across these four (refreshed 2026-09-24), committed so the pipeline has real data to chew on without a fresh crawl. `data/latest_enriched.jsonl` is the same set after LLM analysis (degree, major requirement, scored skill tags, job family), so the site and the matcher work out of the box with zero API spend.
 
