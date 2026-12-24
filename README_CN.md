@@ -246,6 +246,13 @@ findjobs --jobspresso --jobspresso-max 100
 python -m findjobs.jobspresso_source -m 50
 ```
 
+第十七个内置源 **Workable** 读取免 key 的公开职位搜索 API `jobs.workable.com/api/v1/jobs`，支持 `query`、`location`、`workplace`（`remote` / `hybrid` / `on_site`）筛选和 `nextPageToken` 分页（每页 20 条）。每条岗位自带公司、标题、HTML 描述/任职要求/福利、地点、工作方式、雇佣类型、发布时间和规范 Workable 岗位链接，无需详情补齐。适配器保留公司网站与 logo，把各段 HTML 清成纯文本，只有 `remote` 岗位标记为远程，遇到重复游标立即停止翻页。默认关闭：
+
+```bash
+findjobs --workable --workable-query "software engineer" --workable-location "United States" --workable-workplace remote --workable-max 100
+python -m findjobs.workable_source -q "software engineer" -m 50
+```
+
 筛选词表（技能 slug、国家码、枚举值）运行时从 `/api/v1/jobs/facets` 拉取，代码里不硬编码。
 
 ### 岗位数据来源
@@ -277,6 +284,7 @@ python -m findjobs.jobspresso_source -m 50
 | Landing.jobs | `landing.jobs/api/v1/jobs` | 免 key 公开岗位 JSON API，按 `limit`（单页最多 50 条）和 `offset` 分页；公司 slug 从 `/at/<slug>/...` 岗位 URL 提取，自带 HTML 职责描述、任职要求、加分项、福利、地点、标签、岗位类型、薪资区间与币种、发布/过期日期和岗位链接。`--landingjobs` 开启并配 `--landingjobs-max`，2026-12-20 实测在线（跨两页 60 个唯一岗位） |
 | Recruitee 招聘板 | `{company}.recruitee.com/api/offers/` | 免 key 公开 offers JSON（按公司 subdomain 一次调用）；标题、部门、地点、HTML 描述与任职要求、雇佣类型、remote/hybrid/on-site、薪资区间与币种/周期、标签、发布/更新/关闭日期和 careers/apply URL 齐全。`--recruitee` 开启并配 `--recruitee-companies`；2026-12-23 实测 bunq 有 20 条岗位 |
 | Jobspresso | `jobspresso.co/feed/?post_type=job_listing` | 免 key 公开远程岗位 RSS（最新 20 条、无分页）；标题、从 `dc:creator` 拆出的公司与地点、清洗为纯文本的完整 `content:encoded` HTML 描述、发布时间、post id、logo 与规范岗位链接齐全。`--jobspresso` 开启并配 `--jobspresso-max`，2026-12-23 实测在线（20 条） |
+| Workable | `jobs.workable.com/api/v1/jobs` | 免 key 公开职位搜索 API，支持 `query`、`location`、`workplace` 筛选和 `nextPageToken` 分页（每页 20 条）；公司、标题、HTML 描述与要求、地点、工作方式、雇佣类型、发布时间和 Workable 岗位链接齐全。`--workable` 开启并配 `--workable-query`、`--workable-location`、`--workable-workplace`、`--workable-max`，2026-12-25 实测在线（5 条） |
 
 `data/latest_jobs.json` 是最近一次抓取的快照，共 1,180 条岗位（以上 4 家，2026-09-24 刷新），已提交进仓库，不重新爬也有真实数据可跑。`data/latest_enriched.jsonl` 是同一批岗位跑完 LLM 分析的结果（学历、专业要求、带评分的技能标签、岗位族分类），网站和匹配开箱即用，零 API 花费。
 

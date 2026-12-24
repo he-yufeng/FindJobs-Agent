@@ -246,6 +246,13 @@ findjobs --jobspresso --jobspresso-max 100
 python -m findjobs.jobspresso_source -m 50
 ```
 
+A seventeenth bundled source, **Workable**, reads the key-less public job search API at `jobs.workable.com/api/v1/jobs` with `query`, `location`, `workplace` (`remote`, `hybrid` or `on_site`) filters and `nextPageToken` pagination (20 rows per page). Each row carries the company, title, HTML description, requirements and benefits sections, locations, workplace type, employment type, publish time and canonical Workable job URL, so it needs no detail hydration. The adapter keeps the company website and logo, strips the HTML sections to plain text, marks `remote` only for `remote` rows, and stops on a repeated cursor. It is off by default:
+
+```bash
+findjobs --workable --workable-query "software engineer" --workable-location "United States" --workable-workplace remote --workable-max 100
+python -m findjobs.workable_source -q "software engineer" -m 50
+```
+
 Filter vocabularies are read from `/api/v1/jobs/facets` at runtime instead of being hardcoded.
 
 ### Job data sources
@@ -277,6 +284,7 @@ Last full verification 2026-10-13 (`python scripts/verify_crawlers_v2.py` reruns
 | Landing.jobs | `landing.jobs/api/v1/jobs` | key-less public job JSON API with `limit` (up to 50 rows per page) and `offset` pagination; company slug parsed from `/at/<slug>/...` job URLs, HTML role description, requirements, nice-to-have items, perks, locations, tags, job type, salary bounds and currency, publish/expiry dates and job URL included. Opt in with `--landingjobs` (plus `--landingjobs-max`), verified live 2026-12-20 with 60 unique jobs across two offset pages |
 | Recruitee board | `{company}.recruitee.com/api/offers/` | key-less public offers JSON (one call per company subdomain); title, department, location, HTML description and requirements, employment type, remote/hybrid/on-site, salary bounds and currency/period, tags, publish/update/close dates and careers/apply URL included. Opt in with `--recruitee` (plus `--recruitee-companies`); verified live 2026-12-23 with 20 offers on bunq |
 | Jobspresso | `jobspresso.co/feed/?post_type=job_listing` | key-less public remote-job RSS feed (latest 20 items, no pagination); title, company and location split from `dc:creator`, full HTML description from `content:encoded` cleaned to text, publish date, post id, logo and canonical job URL included. Opt in with `--jobspresso` (plus `--jobspresso-max`), verified live 2026-12-23 with 20 items |
+| Workable | `jobs.workable.com/api/v1/jobs` | key-less public job search API with `query`, `location` and `workplace` filters plus `nextPageToken` pagination (20 rows per page); company, title, HTML description and requirements, locations, workplace type, employment type, publish time and Workable job URL included. Opt in with `--workable` (plus `--workable-query`, `--workable-location`, `--workable-workplace`, `--workable-max`), verified live 2026-12-25 with 5 rows across one page |
 
 `data/latest_jobs.json` holds the latest snapshot: 1,180 postings across these four (refreshed 2026-09-24), committed so the pipeline has real data to chew on without a fresh crawl. `data/latest_enriched.jsonl` is the same set after LLM analysis (degree, major requirement, scored skill tags, job family), so the site and the matcher work out of the box with zero API spend.
 
