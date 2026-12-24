@@ -26,8 +26,12 @@ MAX_WORKERS = 10  # 并行处理的最大线程数（对应10个API keys）
 
 # --- 文件路径配置 (File Path Configuration) ---
 ROOT_DIR = Path(__file__).resolve().parent
+try:
+    from .runtime import data_path
+except ImportError:  # direct script execution: python findjobs/tag_rate.py
+    from runtime import data_path
 USER_PROFILE_CSV = ROOT_DIR / 'user_descriptions copy.csv'
-OFFICIAL_TAGS_CSV = ROOT_DIR / 'data' / 'all_labels.csv'
+OFFICIAL_TAGS_CSV = data_path('all_labels.csv')
 API_KEY_FILE = ROOT_DIR / 'API_key-openai.md'
 # 注意：OUTPUT_CSV 现在既是输入也是输出
 OUTPUT_CSV = ROOT_DIR / 'ai_user_tags.csv'

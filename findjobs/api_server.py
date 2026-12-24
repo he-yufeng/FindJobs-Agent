@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import argparse
 import json
 import logging
 import os
@@ -21,9 +22,11 @@ from flask_cors import CORS
 from werkzeug.utils import secure_filename
 
 from . import storage
+from .demo_data import seed_demo_data
 from .resume_parser import ResumeParser
 from .job_matcher import JobMatcher
 from .interview_agent import InterviewAgent
+from .runtime import data_path, demo_mode_on, resolve_db_path
 
 # 配置日志
 logging.basicConfig(
@@ -52,8 +55,9 @@ job_matcher = JobMatcher()
 interview_agent = InterviewAgent()
 
 
-def demo_mode_on() -> bool:
-    return os.environ.get('FINDJOBS_DEMO', '').strip().lower() in ('1', 'true', 'yes')
+def _db_path() -> Path:
+    """SQLite path for the active mode: jobs.demo.db for demo, jobs.db for live."""
+    return resolve_db_path(ROOT_DIR)
 
 
 def enable_demo_mode() -> bool:
@@ -67,11 +71,12 @@ def enable_demo_mode() -> bool:
     return True
 
 
-def ensure_demo_seed(db_path) -> int:
-    """Demo mode only: fill an empty jobs.db from data/sample_jobs.json."""
+def ensure_demo_seed(db_path=None) -> int:
+    """Demo mode only: fill an empty demo database from the bundled sample postings."""
+    if db_path is None:
+        db_path = _db_path()
     if not demo_mode_on() or storage.count_jobs(db_path) > 0:
         return 0
-    from scripts.seed_demo_data import seed_demo_data
     written = seed_demo_data(db_path)
     if written:
         logging.info(f"演示模式：已写入 {written} 个示例岗位到 {db_path}")
@@ -80,10 +85,10 @@ def ensure_demo_seed(db_path) -> int:
 
 DEMO_MODE = enable_demo_mode()
 if DEMO_MODE:
-    ensure_demo_seed(ROOT_DIR / 'jobs.db')
+    ensure_demo_seed(_db_path())
 
-# 简历与面试会话持久化在 jobs.db（见 storage.py），重启不丢。
-# jobs_store 只是 /api/jobs 的内存缓存：岗位数据本身存在 jobs.db，
+# 简历与面试会话持久化在各自的数据库（见 storage.py 与 runtime.py），重启不丢。
+# jobs_store 只是 /api/jobs 的内存缓存：岗位数据本身存在数据库，
 # 每次 GET /api/jobs 都会从数据库重新填充它。
 jobs_store: List[Dict[str, Any]] = []
 
@@ -103,7 +108,14 @@ def allowed_file(filename: str) -> bool:
 @app.route('/api/health', methods=['GET'])
 def health_check():
     """健康检查"""
-    return jsonify({'status': 'ok', 'message': 'API server is running', 'demo': demo_mode_on()})
+    demo = demo_mode_on()
+    return jsonify({
+        'status': 'ok',
+        'message': 'API server is running',
+        'demo': demo,
+        'mode': 'demo' if demo else 'live',
+        'database': _db_path().name,
+    })
 
 
 @app.route('/api/resume/upload', methods=['POST'])
@@ -142,7 +154,7 @@ def upload_resume():
             'status': 'completed',
             'skills': result['skills']
         }
-        storage.save_resume(ROOT_DIR / 'jobs.db', resume_data)
+        storage.save_resume(_db_path(), resume_data)
         
         logging.info(f"简历解析完成: {file_id}")
         
@@ -183,7 +195,7 @@ def get_resume_file(file_id: str):
 @app.route('/api/resume/<resume_id>', methods=['GET'])
 def get_resume(resume_id: str):
     """获取箠历详情"""
-    resume_data = storage.load_resume(ROOT_DIR / 'jobs.db', resume_id)
+    resume_data = storage.load_resume(_db_path(), resume_id)
     if resume_data is None:
         return jsonify({'error': 'Resume not found'}), 404
 
@@ -260,24 +272,24 @@ def get_jobs():
     3. bytedance_jobs_enriched.csv - 原始字节跳动数据
     """
     try:
-        ensure_demo_seed(ROOT_DIR / 'jobs.db')
+        ensure_demo_seed(_db_path())
         jobs = []
         data_source = "none"
         enriched_csv = ROOT_DIR / 'jobs_enriched.csv'
-        db_path = ROOT_DIR / 'jobs.db'
+        db_path = _db_path()
 
-        # 优先级0: jobs.db（SQLite，流水线写入；首跑缺失时从分析 CSV 迁移）
+        # 优先级0: SQLite（流水线写入；首跑缺失时从分析 CSV 迁移）
         if not db_path.exists() and enriched_csv.exists():
             try:
                 imported = storage.import_csv(db_path, enriched_csv)
                 if imported:
-                    logging.info(f"已从 jobs_enriched.csv 迁移 {imported} 个岗位到 jobs.db")
+                    logging.info(f"已从 jobs_enriched.csv 迁移 {imported} 个岗位到 {db_path.name}")
             except Exception as exc:
-                logging.warning(f"迁移 jobs_enriched.csv 到 jobs.db 失败，回退 CSV 路径: {exc}")
+                logging.warning(f"迁移 jobs_enriched.csv 到 {db_path.name} 失败，回退 CSV 路径: {exc}")
         if storage.count_jobs(db_path) > 0:
             jobs = [_job_from_row(row) for row in storage.load_jobs(db_path)]
             data_source = "sqlite"
-            logging.info(f"从 jobs.db 加载了 {len(jobs)} 个岗位")
+            logging.info(f"从 {db_path.name} 加载了 {len(jobs)} 个岗位")
 
         # 优先级1: 流水线智能分析后的CSV（包含技能评分）
         elif enriched_csv.exists():
@@ -354,7 +366,7 @@ def match_jobs():
         data = request.json
         resume_id = data.get('resume_id')
 
-        resume_data = storage.load_resume(ROOT_DIR / 'jobs.db', resume_id) if resume_id else None
+        resume_data = storage.load_resume(_db_path(), resume_id) if resume_id else None
         if not resume_id or resume_data is None:
             return jsonify({'error': 'Resume not found'}), 404
 
@@ -386,7 +398,7 @@ def start_interview():
         data = request.json
         resume_id = data.get('resume_id')
         job_id = data.get('job_id')
-        db_path = ROOT_DIR / 'jobs.db'
+        db_path = _db_path()
 
         # 获取简历和岗位信息
         resume_data = storage.load_resume(db_path, resume_id) if resume_id else None
@@ -446,7 +458,7 @@ def start_interview():
 def send_interview_message(session_id: str):
     """发送面试消息"""
     try:
-        db_path = ROOT_DIR / 'jobs.db'
+        db_path = _db_path()
         session = storage.load_interview_session(db_path, session_id)
         if session is None:
             return jsonify({'error': 'Session not found'}), 404
@@ -527,7 +539,7 @@ def send_interview_message(session_id: str):
 def list_interviews():
     """面试会话索引：全部会话按开始时间倒序，不含消息正文"""
     try:
-        sessions = storage.list_interview_sessions(ROOT_DIR / 'jobs.db')
+        sessions = storage.list_interview_sessions(_db_path())
         return jsonify({'sessions': sessions}), 200
     except Exception as e:
         logging.error(f"读取面试会话列表失败: {e}")
@@ -537,7 +549,7 @@ def list_interviews():
 @app.route('/api/interview/<session_id>', methods=['GET'])
 def get_interview_session(session_id: str):
     """获取面试会话"""
-    session = storage.load_interview_session(ROOT_DIR / 'jobs.db', session_id)
+    session = storage.load_interview_session(_db_path(), session_id)
     if session is None:
         return jsonify({'error': 'Session not found'}), 404
 
@@ -557,7 +569,7 @@ def get_interview_session(session_id: str):
 def list_applications():
     """投递看板：每个被跟踪岗位的当前状态，按最近更新排序"""
     try:
-        db_path = ROOT_DIR / 'jobs.db'
+        db_path = _db_path()
         items = storage.load_applications(db_path, due=request.args.get('due'))
         jobs_by_id = {str(j.get('job_id')): j for j in storage.load_jobs(db_path)}
         for item in items:
@@ -580,7 +592,7 @@ def list_applications():
 def get_application_summary():
     """看板汇总：各状态数量、跟进日期分布与最近七天的状态变更数"""
     try:
-        summary = storage.application_summary(ROOT_DIR / 'jobs.db')
+        summary = storage.application_summary(_db_path())
         return jsonify({'success': True, **summary}), 200
     except Exception as e:
         logging.error(f"读取投递汇总失败: {e}")
@@ -591,7 +603,7 @@ def get_application_summary():
 def export_applications_csv():
     """导出投递看板为带 BOM 的 UTF-8 CSV，便于 Excel 直接打开"""
     try:
-        payload = storage.applications_csv(ROOT_DIR / 'jobs.db')
+        payload = storage.applications_csv(_db_path())
         return Response(
             '﻿' + payload,
             mimetype='text/csv',
@@ -614,7 +626,7 @@ def import_applications_csv():
             text = raw.decode('utf-8-sig')
         except UnicodeDecodeError:
             return jsonify({'success': False, 'error': 'CSV must be UTF-8 encoded'}), 400
-        result = storage.import_applications_csv(ROOT_DIR / 'jobs.db', text)
+        result = storage.import_applications_csv(_db_path(), text)
         return jsonify({'success': True, **result}), 200
     except storage.ApplicationCsvError as e:
         return jsonify({'success': False, 'error': str(e), 'errors': e.errors}), 400
@@ -627,7 +639,7 @@ def import_applications_csv():
 def export_applications_ics():
     """导出带跟进日期的投递为全天 iCalendar 事件"""
     try:
-        payload = storage.applications_ics(ROOT_DIR / 'jobs.db')
+        payload = storage.applications_ics(_db_path())
         return Response(
             payload,
             mimetype='text/calendar',
@@ -648,7 +660,7 @@ def upsert_application(job_id: str):
         options = {}
         if 'follow_up_at' in payload:
             options['follow_up_at'] = payload['follow_up_at']
-        storage.set_application_status(ROOT_DIR / 'jobs.db', job_id, status, note, **options)
+        storage.set_application_status(_db_path(), job_id, status, note, **options)
         return jsonify({'success': True}), 200
     except ValueError as e:
         return jsonify({
@@ -665,7 +677,7 @@ def upsert_application(job_id: str):
 def get_application_history(job_id: str):
     """返回一个岗位的投递状态历史，最新记录在前"""
     try:
-        db_path = ROOT_DIR / 'jobs.db'
+        db_path = _db_path()
         history = storage.load_application_history(db_path, job_id)
         if not history:
             return jsonify({'success': False, 'error': 'Application not found'}), 404
@@ -679,14 +691,45 @@ def get_application_history(job_id: str):
 def remove_application(job_id: str):
     """从看板移除一个岗位"""
     try:
-        removed = storage.delete_application(ROOT_DIR / 'jobs.db', job_id)
+        removed = storage.delete_application(_db_path(), job_id)
         return jsonify({'success': True, 'removed': removed}), 200
     except Exception as e:
         logging.error(f"移除投递状态失败: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
-if __name__ == '__main__':
-    port = int(os.environ.get('PORT', 5000))
+def parse_cli_args(argv=None):
+    parser = argparse.ArgumentParser(
+        prog='python -m findjobs.api_server',
+        description='FindJobs-Agent API server. Use --demo for the offline zero-key demo.',
+    )
+    parser.add_argument(
+        '--demo', action='store_true',
+        help='Run the offline demo with bundled sample data and jobs.demo.db',
+    )
+    parser.add_argument(
+        '--db', metavar='PATH',
+        help='SQLite database path (default: jobs.db, or jobs.demo.db in demo mode)',
+    )
+    parser.add_argument('--port', type=int, default=None, help='Port to listen on (default: $PORT or 5000)')
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_cli_args(argv)
+    if args.demo:
+        os.environ['FINDJOBS_DEMO'] = '1'
+    if args.db:
+        os.environ['FINDJOBS_DB'] = args.db
+    if args.demo:
+        enable_demo_mode()
+        seeded = ensure_demo_seed(_db_path())
+        print(f'Demo database: {_db_path()} ({seeded} sample jobs seeded when empty)')
+        print(f'Sample resume: {data_path("sample_resume.pdf")}')
+    port = args.port if args.port is not None else int(os.environ.get('PORT', 5000))
     debug = os.environ.get('FLASK_DEBUG', '0').lower() in ('1', 'true', 'yes')
     app.run(host='0.0.0.0', port=port, debug=debug)
+
+
+if __name__ == '__main__':
+    main()
