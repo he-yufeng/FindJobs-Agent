@@ -145,6 +145,7 @@ report/
 API_key*.md
 *.log
 jobs.db
+jobs.demo.db
 uploads/
 NLPProject.zip
 crawled_jobs_raw.json

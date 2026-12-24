@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "findjobs-agent"
-version = "1.23.0"
+version = "1.24.0"
 description = "LLM-powered job toolkit: skill gap analysis, mock interviews, resume optimization, and job structuring"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -28,6 +28,12 @@ findjobs = "findjobs.pipeline:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["findjobs"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"data/sample_jobs.json" = "findjobs/data/sample_jobs.json"
+"data/sample_resume.pdf" = "findjobs/data/sample_resume.pdf"
+"data/all_labels.csv" = "findjobs/data/all_labels.csv"
+"data/tech_taxonomy.json" = "findjobs/data/tech_taxonomy.json"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -36,6 +36,7 @@ import pandas as pd
 import requests
 
 from .llm_utils import apply_temperature_strategy
+from .runtime import data_path
 
 try:
     # 直接复用 tag_rate 中的 API Key 管理器与评分规则，保证一致性
@@ -52,9 +53,9 @@ except ImportError as exc:  # pragma: no cover
 # --- 全局默认配置 ---
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_JOBS_FILE = ROOT_DIR / "bytedance_jobs copy.json"
-DEFAULT_LABELS_FILE = ROOT_DIR / "data" / "all_labels.csv"
+DEFAULT_LABELS_FILE = data_path("all_labels.csv")
 DEFAULT_USER_DESC_FILE = ROOT_DIR / "user_descriptions.csv"
-DEFAULT_TAXONOMY_FILE = ROOT_DIR / "data" / "tech_taxonomy.json"
+DEFAULT_TAXONOMY_FILE = data_path("tech_taxonomy.json")
 DEFAULT_OUTPUT_FILE = ROOT_DIR / "bytedance_jobs_enriched.csv"
 DEFAULT_API_KEY_FILE = ROOT_DIR / "API_key-openai.md"
 

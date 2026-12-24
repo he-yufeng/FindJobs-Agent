@@ -28,12 +28,12 @@ A full-stack job search assistant that crawls postings from major tech companies
 No API key? No problem. Demo mode runs the whole app offline:
 
 ```bash
-pip install -e .
-FINDJOBS_DEMO=1 python -m findjobs.api_server   # backend on :5000, seeds sample jobs on first run
+pip install findjobs-agent        # or pip install -e . for a source checkout
+python -m findjobs.api_server --demo   # backend on :5000, seeds the demo database on first run
 cd FrontEnd && npm install && npm run dev   # frontend on :5173
 ```
 
-With `FINDJOBS_DEMO=1`, the server fills an empty `jobs.db` from `data/sample_jobs.json` (56 hand-written postings from the companies the crawlers target) and routes every LLM call through `demo_llm.py`, a deterministic stub that answers from the prompt content and never touches the network, even if a key is configured. Upload the bundled `data/sample_resume.pdf` on the resume page to walk the full loop: parsing, match scores, a 3-stage mock interview, and the tracking board. While the backend runs in demo mode, a small "Demo" badge shows in the navbar.
+`--demo` (or `FINDJOBS_DEMO=1`) uses its own SQLite file, `jobs.demo.db`, filled from the bundled sample postings (56 hand-written postings from the companies the crawlers target); a live run keeps using `jobs.db`, so the two never mix, and `FINDJOBS_DB` or `--db PATH` overrides the path explicitly. Every LLM call is routed through `demo_llm.py`, a deterministic stub that answers from the prompt content and never touches the network, even if a key is configured. The startup line prints the bundled sample resume path; upload it on the resume page to walk the full loop: parsing, match scores, a 3-stage mock interview, and the tracking board. While the backend runs in demo mode, a small "Demo" badge shows in the navbar, and `GET /api/health` reports `demo`, `mode` (`demo` or `live`) and the active `database` file. The sample fixtures ship inside the PyPI wheel, so the two-minute demo works straight from an installed package.
 
 Both fixtures can be regenerated with `python scripts/seed_demo_data.py` and `python scripts/make_sample_resume.py`.
 
@@ -52,8 +52,8 @@ Four pieces wired into one flow: a crawler pulls postings from company career si
 - **Application tracking**: keeps status and notes on a persistent board, with an optional `YYYY-MM-DD` follow-up date per job. The board flags overdue and today’s follow-ups and can filter either group; no external notification service is required. Every real change to status, note or follow-up date appends a timestamped history event, and the history button on each row opens the timeline from bookmark to the current stage. Older databases get one baseline event from the stored row on first open. `GET /api/applications/summary` adds a pipeline digest: counts per status, overdue/today/next-7-days/unscheduled follow-up buckets and the number of status-change events in the last seven days, so the board can be reviewed at a glance. `GET /api/applications/export.csv` downloads the same board as UTF-8 CSV with a BOM for spreadsheet tools, including job title, company, status, note, follow-up date and last update; the board header links to it. `POST /api/applications/import.csv` accepts the same CSV (multipart `file` or raw body), validates every row before writing, restores missing job title and company rows, treats unchanged rows as no-ops without adding history, and rejects the whole file with row errors on unknown statuses, bad dates, or missing or duplicate job ids; the board header has an import button. `GET /api/applications/calendar.ics` exports every tracked job that has a follow-up date as an all-day iCalendar event (status and note in the description), with CRLF line endings and RFC 5545 escaping and folding; the board header also links to a downloadable `.ics`.
 - **AI mock interview** — generates questions from any job description and runs a multi-turn interview with real-time feedback.
 - **Voice mock interviews** — the interview room can read interviewer replies aloud message by message or with the opt-in auto-read toggle, and a microphone button fills the answer box with browser speech recognition before you send it. It uses the browser's native speech synthesis and recognition APIs, disables controls with an explanation when a browser lacks them, reports permission and microphone errors inline, and keeps the same interview API and transcript flow. Support and microphone permission vary by browser; Chrome and Edge cover both directions, and the app needs no extra key or backend for voice.
-- **Demo mode**: set `FINDJOBS_DEMO=1` to run the full app offline with seeded sample jobs, a bundled sample resume, and a deterministic stub LLM instead of a paid key.
-- **SQLite persistence** — analyzed postings are stored in a local `jobs.db`; existing CSV data is migrated automatically on first run, with CSV/JSON as fallback. Uploaded resumes and mock-interview transcripts live in the same database, so restarting the API server no longer wipes them.
+- **Demo mode**: run `python -m findjobs.api_server --demo` (or set `FINDJOBS_DEMO=1`) for the full app offline with bundled sample jobs, sample resume, and a deterministic stub LLM instead of a paid key. Demo reads and seeds `jobs.demo.db`; live runs stay on `jobs.db`, and `FINDJOBS_DB` or `--db` overrides either path.
+- **SQLite persistence** — analyzed postings are stored in a local `jobs.db`; existing CSV data is migrated automatically on first run, with CSV/JSON as fallback. Uploaded resumes and mock-interview transcripts live in the same database, so restarting the API server no longer wipes them. Demo mode keeps its own `jobs.demo.db`, so sample data never leaks into a live database.
 - **Structured job metadata and filters** — salaries, publication/expiry dates, remote/workplace type, and seniority from the source adapters are persisted in `jobs.db` and returned by `/api/jobs`; older databases get the new columns automatically. The jobs page shows the real salary, date, and remote badge, and can filter for remote roles or postings from the last 7/30 days and sort by match score or newest posting.
 - **Incremental crawls** — `python pipeline.py --incremental` keeps a seen-ledger in `jobs.db`: postings a previous run already fetched skip the analysis step and the LLM budget, and sources that list newest-first (Tencent, verified against the live API) stop paging once a full page is already-seen. Repeats report "pulled X, new Y" per source; a run with nothing new skips analysis and export entirely.
 
@@ -107,10 +107,7 @@ pip install -e .
 ```
 
 ### 3. Set up your API key
-Create an `API_key.md` file with your OpenAI API key:
-```
-sk-your-api-key-here
-```
+Export `OPENAI_API_KEY=sk-your-api-key-here` (or `OPENAI_BASE_URL` and `LLM_MODEL` for another OpenAI-compatible provider). In a source checkout you can also keep the key in a root-level `API_key-openai.md` file, one key per line; environment variables are the simplest option for `pip install findjobs-agent`.
 
 ### 4. Start the backend
 ```bash

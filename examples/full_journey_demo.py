@@ -32,10 +32,10 @@ from findjobs.interview_agent import InterviewAgent
 from findjobs.job_matcher import JobMatcher
 from findjobs.job_source import JsonFileSource
 from findjobs.resume_parser import ResumeParser
+from findjobs.runtime import data_path
 
-ROOT = Path(__file__).resolve().parent.parent
-SAMPLE_JOBS = ROOT / "data" / "sample_jobs.json"
-SAMPLE_RESUME = ROOT / "data" / "sample_resume.pdf"
+SAMPLE_JOBS = data_path("sample_jobs.json")
+SAMPLE_RESUME = data_path("sample_resume.pdf")
 
 
 class _DropTagRateNoise(logging.Filter):
@@ -64,9 +64,9 @@ def run() -> int:
     banner("步骤 2/4 · LLM 智能分析（学历 / 技能评分 / 岗位分类）")
     # 与 pipeline step2 同一条 job_agent 流程，只是在本进程里驱动（离线演示
     # 不起子进程），LLM 已在上文整体替换为确定性 DemoLLM。
-    skill_repo = job_agent.SkillRepository(ROOT / "data" / "all_labels.csv")
+    skill_repo = job_agent.SkillRepository(data_path("all_labels.csv"))
     taxonomy = job_agent.TaxonomyManager(
-        ROOT / "data" / "tech_taxonomy.json", Path("user_descriptions.csv"), _demo
+        data_path("tech_taxonomy.json"), Path("user_descriptions.csv"), _demo
     )
     taxonomy.ensure_taxonomy()
     agent = job_agent.JobAgent(skill_repo, taxonomy, _demo, min_skill_count=3, max_skill_count=10)

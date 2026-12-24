@@ -77,13 +77,20 @@ def test_health_reports_demo_flag(demo_client):
     body = demo_client.get("/api/health").get_json()
     assert body["status"] == "ok"
     assert body["demo"] is True
+    assert body["mode"] == "demo"
+    assert body["database"] == "jobs.demo.db"
 
 
-def test_health_demo_flag_off_without_env(monkeypatch):
+def test_health_demo_flag_off_without_env(monkeypatch, tmp_path):
     monkeypatch.delenv("FINDJOBS_DEMO", raising=False)
+    monkeypatch.delenv("FINDJOBS_DB", raising=False)
+    monkeypatch.setattr("findjobs.api_server.ROOT_DIR", tmp_path)
     api_server.app.config["TESTING"] = True
     with api_server.app.test_client() as client:
-        assert client.get("/api/health").get_json()["demo"] is False
+        body = client.get("/api/health").get_json()
+        assert body["demo"] is False
+        assert body["mode"] == "live"
+        assert body["database"] == "jobs.db"
 
 
 def test_jobs_seeded_on_first_request(demo_client, tmp_path):
@@ -92,7 +99,8 @@ def test_jobs_seeded_on_first_request(demo_client, tmp_path):
     body = resp.get_json()
     assert body["data_source"] == "sqlite"
     assert body["total"] == len(load_sample_jobs()) >= 50
-    assert storage.count_jobs(tmp_path / "jobs.db") == body["total"]
+    assert storage.count_jobs(tmp_path / "jobs.demo.db") == body["total"]
+    assert not (tmp_path / "jobs.db").exists()
 
     job = body["jobs"][0]
     assert job["title"] and job["company"] and job["required_skills"]
@@ -102,7 +110,7 @@ def test_jobs_seeded_on_first_request(demo_client, tmp_path):
 def test_seed_is_idempotent(demo_client, tmp_path):
     first = demo_client.get("/api/jobs").get_json()["total"]
     second = demo_client.get("/api/jobs").get_json()["total"]
-    assert first == second == storage.count_jobs(tmp_path / "jobs.db")
+    assert first == second == storage.count_jobs(tmp_path / "jobs.demo.db")
 
 
 def test_resume_upload_with_bundled_sample_pdf(demo_client, tmp_path):
@@ -123,7 +131,7 @@ def test_resume_upload_with_bundled_sample_pdf(demo_client, tmp_path):
     by_name = {s["skill_name"]: s["score"] for s in skills}
     assert by_name["Python"] >= 3
 
-    persisted = storage.load_resume(tmp_path / "jobs.db", body["resume"]["id"])
+    persisted = storage.load_resume(tmp_path / "jobs.demo.db", body["resume"]["id"])
     assert persisted is not None
     assert persisted["extracted_info"]["name"] == "Chen Xiaoyu"
 
@@ -202,7 +210,7 @@ def test_interview_full_roundtrip(demo_client, tmp_path):
     assert len(listed) == 1
     assert listed[0]["id"] == session_id
 
-    persisted = storage.load_interview_session(tmp_path / "jobs.db", session_id)
+    persisted = storage.load_interview_session(tmp_path / "jobs.demo.db", session_id)
     assert persisted is not None and persisted["status"] == "active"
 
 

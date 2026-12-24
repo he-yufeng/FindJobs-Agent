@@ -15,6 +15,7 @@ import pandas as pd
 import requests
 
 from .tag_rate import APIKeyManager, load_api_keys
+from .runtime import data_path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 API_KEY_FILE = ROOT_DIR / "API_key-openai.md"
@@ -25,7 +26,7 @@ TIMEOUT = 90
 MAX_RETRY = 3
 
 # 输入 / 输出文件
-TAGS_CSV = ROOT_DIR / "data" / "all_labels.csv"
+TAGS_CSV = data_path("all_labels.csv")
 USER_DATA_CSV = ROOT_DIR / "merged_user_descriptions.csv"
 OUTPUT_CSV = ROOT_DIR / "new_labels_list.csv"  # 输出文件名
 

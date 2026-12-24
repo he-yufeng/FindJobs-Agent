@@ -16,17 +16,17 @@ pip install -e .
 python -m findjobs.api_server
 ```
 
-服务器默认在 `http://localhost:5000` 启动（`PORT` 环境变量可改）。
+服务器默认在 `http://localhost:5000` 启动（`PORT` 环境变量或 `--port` 可改）。零 Key 的离线演示用 `python -m findjobs.api_server --demo`（等价于 `FINDJOBS_DEMO=1`）：它使用独立的 `jobs.demo.db` 并在空库时写入内置示例岗位，不会读写正式库 `jobs.db`；`--db PATH` 或 `FINDJOBS_DB` 可显式指定数据库路径。`GET /api/health` 返回 `demo`、`mode`（`demo`/`live`）与当前 `database` 文件名。
 
 ## API 接口一览
 
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
-| GET | `/api/health` | 健康检查 |
+| GET | `/api/health` | 健康检查：`status`、`demo`、`mode`、`database` |
 | POST | `/api/resume/upload` | 上传 PDF 简历（`multipart/form-data`，字段 `file`），返回解析结果与技能评分 |
 | GET | `/api/resume/<resume_id>` | 简历详情 |
 | GET | `/api/resume/file/<file_id>` | 取回原 PDF 文件 |
-| GET | `/api/jobs` | 岗位列表（来自 `jobs.db`，空库在 Demo 模式下自动播种示例岗位） |
+| GET | `/api/jobs` | 岗位列表（来自当前模式数据库；Demo 模式空库自动播种示例岗位） |
 | POST | `/api/jobs/match` | 岗位匹配，请求体 `{"resume_id": "..."}`，返回按匹配度排序的 `matches` |
 | POST | `/api/interview/start` | 开场白，可选 `{"resume_id": "...", "job_id": "..."}`，返回 `session_id` |
 | POST | `/api/interview/<session_id>/message` | 发送回答，按阶段返回评分与下一题 |
@@ -91,8 +91,8 @@ ModelScope / Docker 部署参考 `config/ms_deploy.example.json`，根目录的 
 
 ## 数据与配置
 
-1. 岗位与面试数据都在根目录 `jobs.db`（SQLite），首次运行自动建表；Demo 模式（`FINDJOBS_DEMO=1`）下空库自动从 `data/sample_jobs.json` 播种。
-2. 技能标签库在 `data/all_labels.csv`，岗位族谱缓存在 `data/tech_taxonomy.json`。
+1. 正式（live）运行的岗位、简历、面试与投递数据在 `jobs.db`（SQLite），首次运行自动建表；Demo 模式使用独立的 `jobs.demo.db`，空库时自动从内置的 `sample_jobs.json`（源检出在 `data/`，wheel 内位于 `findjobs/data/`）播种。可用 `FINDJOBS_DB` 或 `--db` 覆盖数据库路径。
+2. 技能标签库与岗位族谱等内置数据在源检出 `data/all_labels.csv`、`data/tech_taxonomy.json`（wheel 内置同名副本），由 `findjobs.runtime.data_path` 统一解析。
 3. LLM key 从环境变量（`OPENROUTER_API_KEY` / `OPENAI_API_KEY`）读取，也可放根目录 `API_key-openai.md`（多行、每行一个 key 或带别名），该文件已在 `.gitignore` 中忽略。
 
 ## 注意事项

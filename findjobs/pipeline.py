@@ -32,6 +32,11 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
+def _db_path():
+    from .runtime import resolve_db_path
+    return resolve_db_path(ROOT_DIR)
+
+
 def print_banner(text: str):
     """打印横幅"""
     width = 60
@@ -71,7 +76,7 @@ def _export_full_csv() -> None:
     try:
         import pandas as pd
         from . import storage
-        rows = storage.load_jobs(ROOT_DIR / 'jobs.db')
+        rows = storage.load_jobs(_db_path())
         if rows:
             pd.DataFrame(rows).to_csv(enriched_csv, index=False)
             logger.info(f"   - jobs_enriched.csv 已回写全量 {len(rows)} 个岗位")
@@ -105,7 +110,7 @@ def step1_crawl_jobs(companies: Optional[List[str]] = None, freehire: Optional[D
         jobspresso=jobspresso, root=ROOT_DIR
     )
 
-    db_path = ROOT_DIR / 'jobs.db'
+    db_path = _db_path()
     jobs: List[Dict[str, Any]] = []
     total_fetched = 0
     for source in active:
@@ -179,7 +184,7 @@ def step2_analyze_with_llm(max_jobs: Optional[int] = None, reanalyze_all: bool =
     if not reanalyze_all:
         try:
             from . import storage
-            known_ids = storage.load_job_ids(ROOT_DIR / 'jobs.db')
+            known_ids = storage.load_job_ids(_db_path())
         except Exception as exc:
             logger.warning(f"   - 读取 jobs.db 失败，改为全量分析: {exc}")
             known_ids = set()
@@ -258,7 +263,7 @@ def step2_analyze_with_llm(max_jobs: Optional[int] = None, reanalyze_all: bool =
             try:
                 from . import storage
                 written = storage.upsert_jobs(
-                    ROOT_DIR / 'jobs.db', df.fillna("").to_dict("records")
+                    _db_path(), df.fillna("").to_dict("records")
                 )
                 logger.info(f"   - 已同步 {written} 个岗位到 jobs.db")
             except Exception as exc:
