@@ -515,6 +515,29 @@ class WorkableJobSource:
         ).fetch()
 
 
+class HackerNewsJobSource:
+    """Hacker News 每月 “Ask HN: Who is hiring?” 公开岗位源（免 key Algolia API，进程内调用）。"""
+
+    name = 'hackernews'
+
+    def __init__(self, options: Optional[Dict[str, Any]] = None, root: Optional[Path] = None):
+        self.options = dict(options or {})
+        self.root = Path(root) if root else ROOT_DIR
+
+    def fetch(self) -> List[Dict[str, Any]]:
+        from findjobs.hackernews_source import HackerNewsSource
+
+        options = self.options
+        logger.info(
+            f"hackernews 源: thread={options.get('thread') or '最新'} "
+            f"max={options.get('max_jobs') or 100}"
+        )
+        return HackerNewsSource(
+            limit=options.get('max_jobs') or 100,
+            thread_id=options.get('thread') or None,
+        ).fetch()
+
+
 def job_key(job: Dict[str, Any]) -> str:
     """稳定身份键：`公司|job_id`（无 job_id 时 `公司|标题|地点`）。
 
@@ -558,8 +581,9 @@ def default_sources(
     recruitee: Optional[Dict[str, Any]] = None,
     jobspresso: Optional[Dict[str, Any]] = None,
     workable: Optional[Dict[str, Any]] = None,
+    hackernews: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
-    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan/arbeitnow/himalayas/remoteok/jobicy/weworkremotely/workingnomads/landingjobs/recruitee/jobspresso/workable 时追加聚合源。"""
+    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan/arbeitnow/himalayas/remoteok/jobicy/weworkremotely/workingnomads/landingjobs/recruitee/jobspresso/workable/hackernews 时追加聚合源。"""
     sources: List[JobSource] = [CompanyCrawlerSource(companies, root=root)]
     if freehire:
         sources.append(FreehireApiSource(freehire, root=root))
@@ -595,6 +619,8 @@ def default_sources(
         sources.append(JobspressoJobSource(jobspresso, root=root))
     if workable:
         sources.append(WorkableJobSource(workable, root=root))
+    if hackernews:
+        sources.append(HackerNewsJobSource(hackernews, root=root))
     return sources
 
 
@@ -626,6 +652,7 @@ def all_sources(
     recruitee: Optional[Dict[str, Any]] = None,
     jobspresso: Optional[Dict[str, Any]] = None,
     workable: Optional[Dict[str, Any]] = None,
+    hackernews: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
     """默认注册表 + 用户注册的所有源。"""
     return default_sources(
@@ -635,5 +662,5 @@ def all_sources(
         arbeitnow=arbeitnow, himalayas=himalayas, remoteok=remoteok,
         jobicy=jobicy, weworkremotely=weworkremotely,
         workingnomads=workingnomads, landingjobs=landingjobs, recruitee=recruitee,
-        jobspresso=jobspresso, workable=workable, root=root
+        jobspresso=jobspresso, workable=workable, hackernews=hackernews, root=root
     ) + list(_registered)

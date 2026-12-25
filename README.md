@@ -255,6 +255,13 @@ python -m findjobs.workable_source -q "software engineer" -m 50
 
 Filter vocabularies are read from `/api/v1/jobs/facets` at runtime instead of being hardcoded.
 
+An eighteenth bundled source, **Hacker News Who is hiring?**, reads the monthly `Ask HN: Who is hiring?` thread through Algolia's key-less public search and item APIs. It finds the latest `whoishiring` story (or takes an explicit `--hackernews-thread` item id), fetches the thread once, and normalizes each top-level comment into a job: the first paragraph's common `Company | Role | Location | ...` shape is split on pipes (with fallbacks when a field is a workplace or employment type instead of a role), HTML is cleaned to plain text, the first external http(s) link becomes the apply URL, and the HN comment permalink stays in `source_url`. Remote, hybrid and onsite markers come from the first line; `--hackernews-max` caps the rows. It is off by default:
+
+```bash
+findjobs --hackernews --hackernews-max 100
+python -m findjobs.hackernews_source -m 50 --thread 50716606
+```
+
 ### Job data sources
 
 The crawler registry only lists adapters verified live (`--list`), all fetched through the public job APIs that each careers site serves to job seekers. No login, no key, no page scraping behind a wall.
@@ -285,6 +292,7 @@ Last full verification 2026-10-13 (`python scripts/verify_crawlers_v2.py` reruns
 | Recruitee board | `{company}.recruitee.com/api/offers/` | key-less public offers JSON (one call per company subdomain); title, department, location, HTML description and requirements, employment type, remote/hybrid/on-site, salary bounds and currency/period, tags, publish/update/close dates and careers/apply URL included. Opt in with `--recruitee` (plus `--recruitee-companies`); verified live 2026-12-23 with 20 offers on bunq |
 | Jobspresso | `jobspresso.co/feed/?post_type=job_listing` | key-less public remote-job RSS feed (latest 20 items, no pagination); title, company and location split from `dc:creator`, full HTML description from `content:encoded` cleaned to text, publish date, post id, logo and canonical job URL included. Opt in with `--jobspresso` (plus `--jobspresso-max`), verified live 2026-12-23 with 20 items |
 | Workable | `jobs.workable.com/api/v1/jobs` | key-less public job search API with `query`, `location` and `workplace` filters plus `nextPageToken` pagination (20 rows per page); company, title, HTML description and requirements, locations, workplace type, employment type, publish time and Workable job URL included. Opt in with `--workable` (plus `--workable-query`, `--workable-location`, `--workable-workplace`, `--workable-max`), verified live 2026-12-25 with 5 rows across one page |
+| Hacker News Who is hiring? | `hn.algolia.com/api/v1/search_by_date` and `/items/{thread_id}` | key-less monthly `Ask HN: Who is hiring?` thread via Algolia public API; top-level comments parsed as `Company \| Role \| Location` headers with plain-text descriptions, first external http(s) apply link, HN comment permalink in `source_url`, remote/hybrid/onsite flags and publish time. Opt in with `--hackernews` (plus `--hackernews-thread`, `--hackernews-max`); verified live 2026-12-25 on the December 2026 thread with 5 parsed comments |
 
 `data/latest_jobs.json` holds the latest snapshot: 1,180 postings across these four (refreshed 2026-09-24), committed so the pipeline has real data to chew on without a fresh crawl. `data/latest_enriched.jsonl` is the same set after LLM analysis (degree, major requirement, scored skill tags, job family), so the site and the matcher work out of the box with zero API spend.
 

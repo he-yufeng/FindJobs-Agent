@@ -255,6 +255,13 @@ python -m findjobs.workable_source -q "software engineer" -m 50
 
 筛选词表（技能 slug、国家码、枚举值）运行时从 `/api/v1/jobs/facets` 拉取，代码里不硬编码。
 
+第十八个内置源 **Hacker News Who is hiring?** 通过 Algolia 公开搜索与条目 API（免 key）读取每月 `Ask HN: Who is hiring?` 线程：自动找最近一期 `whoishiring` 帖子（也可以用 `--hackernews-thread` 指定线程 item id），一次拉取线程并把每条顶层评论归一为岗位。首段常见的 `Company | Role | Location | ...` 会按竖线拆分（字段实际是工作方式或雇佣类型时回退为首行文本），HTML 清成纯文本，第一个外部 http(s) 链接作为申请链接，HN 评论固定链接保留在 `source_url`；首行里的 remote / hybrid / onsite 标记会写入工作方式，`--hackernews-max` 控制上限。默认关闭：
+
+```bash
+findjobs --hackernews --hackernews-max 100
+python -m findjobs.hackernews_source -m 50 --thread 50716606
+```
+
 ### 岗位数据来源
 
 爬虫注册表只收实测存活的适配器（`--list` 可查），全部走各家招聘官网面向求职者的公开职位 API，不需要登录、不需要 key、不绕反爬。
@@ -285,6 +292,7 @@ python -m findjobs.workable_source -q "software engineer" -m 50
 | Recruitee 招聘板 | `{company}.recruitee.com/api/offers/` | 免 key 公开 offers JSON（按公司 subdomain 一次调用）；标题、部门、地点、HTML 描述与任职要求、雇佣类型、remote/hybrid/on-site、薪资区间与币种/周期、标签、发布/更新/关闭日期和 careers/apply URL 齐全。`--recruitee` 开启并配 `--recruitee-companies`；2026-12-23 实测 bunq 有 20 条岗位 |
 | Jobspresso | `jobspresso.co/feed/?post_type=job_listing` | 免 key 公开远程岗位 RSS（最新 20 条、无分页）；标题、从 `dc:creator` 拆出的公司与地点、清洗为纯文本的完整 `content:encoded` HTML 描述、发布时间、post id、logo 与规范岗位链接齐全。`--jobspresso` 开启并配 `--jobspresso-max`，2026-12-23 实测在线（20 条） |
 | Workable | `jobs.workable.com/api/v1/jobs` | 免 key 公开职位搜索 API，支持 `query`、`location`、`workplace` 筛选和 `nextPageToken` 分页（每页 20 条）；公司、标题、HTML 描述与要求、地点、工作方式、雇佣类型、发布时间和 Workable 岗位链接齐全。`--workable` 开启并配 `--workable-query`、`--workable-location`、`--workable-workplace`、`--workable-max`，2026-12-25 实测在线（5 条） |
+| Hacker News Who is hiring? | `hn.algolia.com/api/v1/search_by_date` 与 `/items/{thread_id}` | 免 key 的 Algolia 公开 API，读取每月 `Ask HN: Who is hiring?` 线程；顶层评论按 `Company \| Role \| Location` 解析，描述清为纯文本，第一个外部 http(s) 链接作为申请链接，`source_url` 保留 HN 评论链接，带 remote/hybrid/onsite 标记与发布时间。`--hackernews` 开启并配 `--hackernews-thread`、`--hackernews-max`；2026-12-25 在 2026 年 12 月线程实测解析 5 条评论 |
 
 `data/latest_jobs.json` 是最近一次抓取的快照，共 1,180 条岗位（以上 4 家，2026-09-24 刷新），已提交进仓库，不重新爬也有真实数据可跑。`data/latest_enriched.jsonl` 是同一批岗位跑完 LLM 分析的结果（学历、专业要求、带评分的技能标签、岗位族分类），网站和匹配开箱即用，零 API 花费。
 

@@ -84,12 +84,12 @@ def _export_full_csv() -> None:
         logger.warning(f"   - 回写全量 CSV 失败（不影响 jobs.db）: {exc}")
 
 
-def step1_crawl_jobs(companies: Optional[List[str]] = None, freehire: Optional[Dict[str, Any]] = None, remotive: Optional[Dict[str, Any]] = None, ashby: Optional[Dict[str, Any]] = None, sources: Optional[List] = None, incremental: bool = False, greenhouse: Optional[Dict[str, Any]] = None, lever: Optional[Dict[str, Any]] = None, smartrecruiters: Optional[Dict[str, Any]] = None, meituan: Optional[Dict[str, Any]] = None, arbeitnow: Optional[Dict[str, Any]] = None, himalayas: Optional[Dict[str, Any]] = None, remoteok: Optional[Dict[str, Any]] = None, jobicy: Optional[Dict[str, Any]] = None, weworkremotely: Optional[Dict[str, Any]] = None, workingnomads: Optional[Dict[str, Any]] = None, landingjobs: Optional[Dict[str, Any]] = None, recruitee: Optional[Dict[str, Any]] = None, jobspresso: Optional[Dict[str, Any]] = None, workable: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+def step1_crawl_jobs(companies: Optional[List[str]] = None, freehire: Optional[Dict[str, Any]] = None, remotive: Optional[Dict[str, Any]] = None, ashby: Optional[Dict[str, Any]] = None, sources: Optional[List] = None, incremental: bool = False, greenhouse: Optional[Dict[str, Any]] = None, lever: Optional[Dict[str, Any]] = None, smartrecruiters: Optional[Dict[str, Any]] = None, meituan: Optional[Dict[str, Any]] = None, arbeitnow: Optional[Dict[str, Any]] = None, himalayas: Optional[Dict[str, Any]] = None, remoteok: Optional[Dict[str, Any]] = None, jobicy: Optional[Dict[str, Any]] = None, weworkremotely: Optional[Dict[str, Any]] = None, workingnomads: Optional[Dict[str, Any]] = None, landingjobs: Optional[Dict[str, Any]] = None, recruitee: Optional[Dict[str, Any]] = None, jobspresso: Optional[Dict[str, Any]] = None, workable: Optional[Dict[str, Any]] = None, hackernews: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
     步骤1: 爬取原始岗位数据
 
     数据源走 JobSource 注册表（findjobs/job_source.py）：默认公司爬虫组，
-    配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan/arbeitnow/himalayas/remoteok/jobicy/weworkremotely/workingnomads/landingjobs/recruitee/jobspresso/workable 时追加聚合源；传 sources 可整体替换（用户自定义源）。
+    配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan/arbeitnow/himalayas/remoteok/jobicy/weworkremotely/workingnomads/landingjobs/recruitee/jobspresso/workable/hackernews 时追加聚合源；传 sources 可整体替换（用户自定义源）。
 
     incremental=True 时按 jobs.db 的已见账本过滤：每个源拉到的岗位里，
     之前爬过的不再进入后续分析（也不重复占 LLM 预算），只把新岗位写进
@@ -107,7 +107,7 @@ def step1_crawl_jobs(companies: Optional[List[str]] = None, freehire: Optional[D
         meituan=meituan, arbeitnow=arbeitnow, himalayas=himalayas, remoteok=remoteok,
         jobicy=jobicy, weworkremotely=weworkremotely,
         workingnomads=workingnomads, landingjobs=landingjobs, recruitee=recruitee,
-        jobspresso=jobspresso, workable=workable, root=ROOT_DIR
+        jobspresso=jobspresso, workable=workable, hackernews=hackernews, root=ROOT_DIR
     )
 
     db_path = _db_path()
@@ -423,6 +423,7 @@ def main():
   python pipeline.py --recruitee --recruitee-companies bunq  # 再拉 Recruitee 招聘板源
   python pipeline.py --jobspresso --jobspresso-max 100  # 再拉 Jobspresso 公开远程岗位源
   python pipeline.py --workable --workable-query "software engineer"  # 再拉 Workable 公开招聘岗位源
+  python pipeline.py --hackernews --hackernews-max 100  # 再拉 Hacker News Who is hiring? 公开岗位源
         """
     )
 
@@ -532,6 +533,12 @@ def main():
                         help='Workable 工作方式筛选')
     parser.add_argument('--workable-max', type=int, default=100,
                         help='Workable 源最大岗位数（每页最多 20 条）')
+    parser.add_argument('--hackernews', action='store_true',
+                        help='同时拉取 Hacker News “Ask HN: Who is hiring?” 公开岗位源（免 key，默认关闭）')
+    parser.add_argument('--hackernews-thread', default='',
+                        help='指定 Hacker News 线程 item id（不填则取最近一期）')
+    parser.add_argument('--hackernews-max', type=int, default=100,
+                        help='Hacker News 源最大岗位数')
     parser.add_argument('--incremental', action='store_true',
                         help='增量爬取：jobs.db 已见账本里的岗位不再进入分析和 LLM 预算，'
                              '支持早停的源会提前收工；默认仍全量爬取')
@@ -621,6 +628,12 @@ def main():
             'workplace': args.workable_workplace,
             'max_jobs': args.workable_max,
         }
+    hackernews_opts = None
+    if args.hackernews:
+        hackernews_opts = {
+            'thread': args.hackernews_thread,
+            'max_jobs': args.hackernews_max,
+        }
 
     print_banner("岗位数据处理流水线")
     
@@ -650,7 +663,8 @@ def main():
                          jobicy=jobicy_opts, weworkremotely=weworkremotely_opts,
                          workingnomads=workingnomads_opts, landingjobs=landingjobs_opts,
                          recruitee=recruitee_opts, jobspresso=jobspresso_opts,
-                         workable=workable_opts, incremental=args.incremental)
+                         workable=workable_opts, hackernews=hackernews_opts,
+                         incremental=args.incremental)
     else:
         # 完整流程
         result1 = step1_crawl_jobs(args.companies, freehire=freehire_opts, remotive=remotive_opts,
@@ -661,7 +675,8 @@ def main():
                                    weworkremotely=weworkremotely_opts,
                                    workingnomads=workingnomads_opts, landingjobs=landingjobs_opts,
                                    recruitee=recruitee_opts, jobspresso=jobspresso_opts,
-                                   workable=workable_opts, incremental=args.incremental)
+                                   workable=workable_opts, hackernews=hackernews_opts,
+                                   incremental=args.incremental)
         if result1['success'] and args.incremental and result1.get('count') == 0:
             logger.info("没有新岗位，跳过分析和导出（jobs.db 未变化）")
             return
