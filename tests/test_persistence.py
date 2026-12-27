@@ -260,3 +260,68 @@ def test_unknown_resume_and_session_still_404(tmp_path):
     assert client.post(
         "/api/interview/ghost/message", json={"message": "hi"}
     ).status_code == 404
+    assert client.post("/api/interview/ghost/finish").status_code == 404
+
+
+def test_interview_marks_completed_when_agent_returns_summary(tmp_path):
+    import findjobs.api_server as api_server
+
+    class _SummaryAgent(_StubAgent):
+        def respond(self, user_message, conversation_history, resume_data, job_data, session_state):
+            return {
+                "message": "面试结束，这是总评。",
+                "phase": "summary",
+                "qa_count": 5,
+                "question": None,
+                "evaluation": {"score": 4},
+                "final_feedback": "整体不错",
+                "average_score": 4.0,
+            }
+
+    client = _wire(api_server, tmp_path)
+    api_server.interview_agent = _SummaryAgent()
+    session_id = client.post(
+        "/api/interview/start", json={"resume_id": None, "job_id": "job-1"}
+    ).get_json()["session_id"]
+
+    resp = client.post(
+        f"/api/interview/{session_id}/message",
+        json={"message": "我的回答"},
+    )
+
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert body["stage"] == "summary"
+    assert body["status"] == "completed"
+    assert body["qa_count"] == 5
+    detail = client.get(f"/api/interview/{session_id}").get_json()
+    assert detail["session"]["status"] == "completed"
+    assert detail["session"]["stage"] == "summary"
+    assert detail["session"]["qa_count"] == 5
+    assert detail["session"]["finished_at"]
+    listed = client.get("/api/interview").get_json()["sessions"]
+    assert listed[0]["status"] == "completed"
+    assert listed[0]["message_count"] == 3
+
+
+def test_finish_interview_is_idempotent(tmp_path):
+    import findjobs.api_server as api_server
+
+    client = _wire(api_server, tmp_path)
+    session_id = client.post(
+        "/api/interview/start", json={"resume_id": None, "job_id": "job-1"}
+    ).get_json()["session_id"]
+
+    first = client.post(f"/api/interview/{session_id}/finish")
+    assert first.status_code == 200
+    finished = first.get_json()["session"]
+    assert finished["status"] == "completed"
+    assert finished["finished_at"]
+    assert finished["max_qa"] == 5
+
+    second = client.post(f"/api/interview/{session_id}/finish")
+    assert second.status_code == 200
+    assert second.get_json()["session"]["finished_at"] == finished["finished_at"]
+    detail = client.get(f"/api/interview/{session_id}").get_json()
+    assert detail["session"]["status"] == "completed"
+    assert len(detail["messages"]) == 1

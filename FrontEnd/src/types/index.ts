@@ -83,10 +83,15 @@ export interface TopSkillGap {
 
 export interface InterviewSession {
   id: string;
-  resume_id: string;
-  job_id?: string;
+  resume_id: string | null;
+  job_id?: string | null;
   started_at: string;
+  finished_at?: string | null;
   status: 'active' | 'completed';
+  stage?: string;
+  qa_count?: number;
+  max_qa?: number;
+  message_count?: number;
 }
 
 export interface InterviewMessage {

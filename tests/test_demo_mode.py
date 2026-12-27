@@ -206,12 +206,16 @@ def test_interview_full_roundtrip(demo_client, tmp_path):
 
     session = demo_client.get(f"/api/interview/{session_id}").get_json()
     assert len(session["messages"]) == 13  # greeting + 6 user + 6 assistant
+    assert session["session"]["status"] == "completed"
+    assert session["session"]["stage"] == "summary"
+    assert session["session"]["finished_at"]
     listed = demo_client.get("/api/interview").get_json()["sessions"]
     assert len(listed) == 1
     assert listed[0]["id"] == session_id
+    assert listed[0]["status"] == "completed"
 
     persisted = storage.load_interview_session(tmp_path / "jobs.demo.db", session_id)
-    assert persisted is not None and persisted["status"] == "active"
+    assert persisted is not None and persisted["status"] == "completed"
 
 
 def test_applications_roundtrip_on_seeded_job(demo_client):

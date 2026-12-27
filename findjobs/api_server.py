@@ -501,6 +501,9 @@ def send_interview_message(session_id: str):
         session['stage'] = new_phase
         if 'qa_count' in response:
             session['qa_count'] = response['qa_count']
+        if new_phase == 'summary':
+            session['status'] = 'completed'
+            session['finished_at'] = session.get('finished_at') or datetime.now().isoformat()
 
         # 构建回复内容
         reply_content = response.get('message', '')
@@ -524,6 +527,8 @@ def send_interview_message(session_id: str):
             'message': reply_content,
             'session_id': session_id,
             'stage': new_phase,
+            'status': session.get('status', 'active'),
+            'qa_count': session.get('qa_count', 0),
             'question': response.get('question'),
             'evaluation': response.get('evaluation'),
             'final_feedback': response.get('final_feedback'),
@@ -554,15 +559,39 @@ def get_interview_session(session_id: str):
         return jsonify({'error': 'Session not found'}), 404
 
     return jsonify({
-        'session': {
-            'id': session['id'],
-            'resume_id': session['resume_id'],
-            'job_id': session['job_id'],
-            'started_at': session['started_at'],
-            'status': session['status']
-        },
+        'session': _interview_session_payload(session),
         'messages': session['messages']
     }), 200
+
+
+def _interview_session_payload(session: dict) -> dict:
+    return {
+        'id': session['id'],
+        'resume_id': session['resume_id'],
+        'job_id': session['job_id'],
+        'started_at': session['started_at'],
+        'finished_at': session.get('finished_at'),
+        'status': session['status'],
+        'stage': session.get('stage'),
+        'qa_count': session.get('qa_count', 0),
+        'max_qa': session.get('max_qa', 5),
+    }
+
+
+@app.route('/api/interview/<session_id>/finish', methods=['POST'])
+def finish_interview(session_id: str):
+    """结束面试并保留完整记录；重复调用不会改写首次结束时间。"""
+    db_path = _db_path()
+    session = storage.load_interview_session(db_path, session_id)
+    if session is None:
+        return jsonify({'error': 'Session not found'}), 404
+
+    if session.get('status') != 'completed' or not session.get('finished_at'):
+        session['status'] = 'completed'
+        session['finished_at'] = session.get('finished_at') or datetime.now().isoformat()
+        storage.save_interview_session(db_path, session)
+
+    return jsonify({'session': _interview_session_payload(session)}), 200
 
 
 @app.route('/api/applications', methods=['GET'])
