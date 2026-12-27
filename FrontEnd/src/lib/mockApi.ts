@@ -1,4 +1,4 @@
-import type { JobMatch, JobPosition, Resume, ResumeSkill, TopSkillGap } from '../types';
+import type { InterviewMessage, InterviewSession, JobMatch, JobPosition, Resume, ResumeSkill, TopSkillGap } from '../types';
 
 const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
@@ -28,7 +28,26 @@ type StartInterviewResponse = {
 
 type InterviewMessageResponse = {
   message: string;
+  stage?: string;
+  status?: 'active' | 'completed';
+  qa_count?: number;
 };
+
+export interface InterviewChatResponse {
+  message: string;
+  stage: string;
+  status: 'active' | 'completed';
+  qa_count: number;
+}
+
+type InterviewListResponse = {
+  sessions: InterviewSession[];
+};
+
+export interface InterviewSessionDetail {
+  session: InterviewSession;
+  messages: InterviewMessage[];
+}
 
 type HealthResponse = {
   status: string;
@@ -102,15 +121,39 @@ export async function startInterview(
   return { sessionId: data.session_id, message: data.message };
 }
 
-export async function simulateInterviewChat(
+export async function sendInterviewMessage(
   sessionId: string,
   message: string,
-): Promise<string> {
-  const response = await fetch(`${API_BASE}/interview/${sessionId}/message`, {
+): Promise<InterviewChatResponse> {
+  const response = await fetch(`${API_BASE}/interview/${encodeURIComponent(sessionId)}/message`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message }),
   });
   const data = await readJson<InterviewMessageResponse>(response);
-  return data.message;
+  return {
+    message: data.message,
+    stage: data.stage ?? 'qa',
+    status: data.status ?? (data.stage === 'summary' ? 'completed' : 'active'),
+    qa_count: data.qa_count ?? 0,
+  };
+}
+
+export async function listInterviews(): Promise<InterviewSession[]> {
+  const response = await fetch(`${API_BASE}/interview`);
+  const data = await readJson<InterviewListResponse>(response);
+  return data.sessions;
+}
+
+export async function getInterviewSession(sessionId: string): Promise<InterviewSessionDetail> {
+  const response = await fetch(`${API_BASE}/interview/${encodeURIComponent(sessionId)}`);
+  return readJson<InterviewSessionDetail>(response);
+}
+
+export async function finishInterview(sessionId: string): Promise<InterviewSession> {
+  const response = await fetch(`${API_BASE}/interview/${encodeURIComponent(sessionId)}/finish`, {
+    method: 'POST',
+  });
+  const data = await readJson<{ session: InterviewSession }>(response);
+  return data.session;
 }

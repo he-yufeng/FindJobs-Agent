@@ -1,8 +1,16 @@
-import { useState, useRef, useEffect } from 'react';
-import { Send, Bot, User, Sparkles, ArrowLeft, Briefcase, MapPin, Download, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
-import { InterviewMessage, JobPosition } from '../types';
-import { startInterview, simulateInterviewChat } from '../lib/mockApi';
+import { useState, useRef, useEffect, useCallback } from 'react';
+import { Send, Bot, User, Sparkles, ArrowLeft, Briefcase, MapPin, Download, Mic, MicOff, Volume2, VolumeX, History } from 'lucide-react';
+import { InterviewMessage, InterviewSession, JobPosition } from '../types';
+import { startInterview, sendInterviewMessage, listInterviews, getInterviewSession, finishInterview } from '../lib/mockApi';
 import { useInterviewVoice } from '../lib/useInterviewVoice';
+import {
+  buildTranscriptExport,
+  countQuestionsInMessages,
+  formatInterviewTime,
+  interviewStatusLabel,
+  isInterviewCompleted,
+  selectSessionsForJob,
+} from '../lib/interviewHistory.mts';
 
 interface InterviewPageProps {
   job: JobPosition | null;
@@ -112,8 +120,15 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [sessionStarted, setSessionStarted] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [sessionStatus, setSessionStatus] = useState<'active' | 'completed'>('active');
+  const [sessionStartedAt, setSessionStartedAt] = useState('');
   const [questionCount, setQuestionCount] = useState(0);
+  const [history, setHistory] = useState<InterviewSession[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState('');
+  const [openingSessionId, setOpeningSessionId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const skipSpeechMessageId = useRef<string | null>(null);
   const {
     outputSupported,
     inputSupported,
@@ -128,6 +143,29 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
     clearSpeechError,
   } = useInterviewVoice(inputValue, setInputValue);
 
+  const refreshHistory = useCallback(async () => {
+    if (!job) {
+      setHistory([]);
+      setHistoryError('');
+      setHistoryLoading(false);
+      return;
+    }
+    setHistoryLoading(true);
+    setHistoryError('');
+    try {
+      const sessions = await listInterviews();
+      setHistory(selectSessionsForJob(sessions, job.id));
+    } catch (error) {
+      setHistoryError(error instanceof Error ? error.message : '未知错误');
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [job]);
+
+  useEffect(() => {
+    void refreshHistory();
+  }, [refreshHistory]);
+
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -136,6 +174,10 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
 
   const lastMessage = messages[messages.length - 1];
   useEffect(() => {
+    if (lastMessage && skipSpeechMessageId.current === lastMessage.id) {
+      skipSpeechMessageId.current = null;
+      return;
+    }
     if (autoRead && lastMessage?.role === 'assistant') {
       speakText(lastMessage.content);
     }
@@ -158,13 +200,34 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
     );
   }
 
+  const resetSessionView = () => {
+    setSessionStarted(false);
+    setMessages([]);
+    setSessionId(null);
+    setSessionStatus('active');
+    setSessionStartedAt('');
+    setQuestionCount(0);
+    setInputValue('');
+  };
+
+  const handleBackToJobs = () => {
+    stopSpeaking();
+    stopListening();
+    clearSpeechError();
+    onBack();
+  };
+
   const handleStartInterview = async () => {
     stopSpeaking();
     stopListening();
     clearSpeechError();
     setSessionStarted(true);
     setIsLoading(true);
+    setSessionStatus('active');
     setQuestionCount(0);
+    setSessionStartedAt(new Date().toISOString());
+    setHistoryError('');
+    skipSpeechMessageId.current = null;
     try {
       const resumeId = localStorage.getItem('current_resume_id') || undefined;
       const result = await startInterview(resumeId, job.id);
@@ -176,11 +239,38 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
         content: result.message,
         created_at: new Date().toISOString()
       }]);
+      void refreshHistory();
     } catch (error) {
       alert('开始面试失败: ' + (error instanceof Error ? error.message : '未知错误'));
       setSessionStarted(false);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const openSavedSession = async (savedSession: InterviewSession) => {
+    if (openingSessionId) return;
+    stopSpeaking();
+    stopListening();
+    clearSpeechError();
+    setOpeningSessionId(savedSession.id);
+    setHistoryError('');
+    try {
+      const detail = await getInterviewSession(savedSession.id);
+      const completed = isInterviewCompleted(savedSession) || isInterviewCompleted(detail.session);
+      skipSpeechMessageId.current = detail.messages[detail.messages.length - 1]?.id ?? null;
+      setSessionId(detail.session.id);
+      setMessages(detail.messages);
+      setQuestionCount(
+        Math.max(countQuestionsInMessages(detail.messages), detail.session.qa_count ?? 0),
+      );
+      setSessionStartedAt(detail.session.started_at || savedSession.started_at);
+      setSessionStatus(completed ? 'completed' : 'active');
+      setSessionStarted(true);
+    } catch (error) {
+      setHistoryError('加载面试记录失败: ' + (error instanceof Error ? error.message : '未知错误'));
+    } finally {
+      setOpeningSessionId(null);
     }
   };
 
@@ -198,14 +288,21 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
     setInputValue('');
     setIsLoading(true);
     try {
-      const response = await simulateInterviewChat(sessionId, currentInput);
-      // Count questions
-      const qMatch = response.match(/Question\s+(\d+):/g);
-      if (qMatch) setQuestionCount(prev => Math.max(prev, qMatch.length));
+      const response = await sendInterviewMessage(sessionId, currentInput);
+      const questionMatch = response.message.match(/Question\s+(\d+):/);
+      if (questionMatch) {
+        setQuestionCount(prev => Math.max(prev, Number(questionMatch[1])));
+      } else if (response.status === 'completed') {
+        setQuestionCount(prev => Math.max(prev, response.qa_count));
+      }
       setMessages(prev => [...prev, {
         id: crypto.randomUUID(), session_id: sessionId, role: 'assistant',
-        content: response, created_at: new Date().toISOString()
+        content: response.message, created_at: new Date().toISOString()
       }]);
+      if (response.status === 'completed' || response.stage === 'summary') {
+        setSessionStatus('completed');
+        void refreshHistory();
+      }
     } catch (error) {
       alert('发送失败: ' + (error instanceof Error ? error.message : '未知错误'));
     } finally {
@@ -217,24 +314,38 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
   };
 
-  const endInterview = () => {
+  const leaveSession = async () => {
     stopListening();
     stopSpeaking();
     clearSpeechError();
-    setSessionStarted(false);
-    setMessages([]);
-    setSessionId(null);
-    setQuestionCount(0);
+    const activeId = sessionId;
+    let finishError = '';
+    if (activeId && sessionStatus !== 'completed') {
+      setIsLoading(true);
+      try {
+        await finishInterview(activeId);
+      } catch (error) {
+        finishError = '结束面试失败: ' + (error instanceof Error ? error.message : '未知错误');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    resetSessionView();
+    await refreshHistory();
+    if (finishError) setHistoryError(finishError);
   };
 
   const exportTranscript = () => {
-    const text = messages.map(m => `[${m.role === 'user' ? '我' : 'AI面试官'}]\n${m.content}`).join('\n\n---\n\n');
-    const header = `FindBestCareers 面试记录\n岗位：${job.title} - ${job.company}\n日期：${new Date().toLocaleDateString()}\n\n${'='.repeat(50)}\n\n`;
-    const blob = new Blob([header + text], { type: 'text/plain;charset=utf-8' });
+    const exported = buildTranscriptExport(
+      messages,
+      job,
+      sessionStartedAt || new Date().toISOString(),
+    );
+    const blob = new Blob([exported.content], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `面试记录_${job.title}_${new Date().toISOString().split('T')[0]}.txt`;
+    a.download = exported.filename;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -244,7 +355,7 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Back + Job info header */}
         <div className="mb-6">
-          <button onClick={onBack} className="flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-colors mb-4">
+          <button onClick={handleBackToJobs} className="flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-colors mb-4">
             <ArrowLeft className="w-4 h-4" /><span>返回岗位列表</span>
           </button>
           <div className="bg-white rounded-xl shadow-sm p-5 border border-blue-100">
@@ -284,36 +395,97 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
         </div>
 
         {!sessionStarted ? (
-          <div className="flex items-center justify-center min-h-[calc(100vh-22rem)]">
-            <div className="text-center max-w-2xl">
-              <div className="w-20 h-20 bg-gradient-to-br from-purple-500 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                <Sparkles className="w-10 h-10 text-white" />
-              </div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-3">AI 模拟面试</h1>
-              <p className="text-lg text-gray-600 mb-8 leading-relaxed">
-                针对 <span className="font-semibold text-blue-600">{job.title}</span> 岗位，
-                AI 面试官将根据岗位要求为您进行针对性的面试模拟训练。
-              </p>
-              <div className="bg-white rounded-xl shadow-sm p-8 mb-8">
-                <h2 className="text-xl font-semibold text-gray-900 mb-4">面试流程</h2>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
-                  {[
-                    ['1', '自我介绍', '结合目标岗位介绍您的背景'],
-                    ['2', '岗位技术问答', '针对岗位技能要求的 5 道专业问题'],
-                    ['3', '面试反馈报告', '获得针对该岗位的改进建议'],
-                  ].map(([num, title, desc]) => (
-                    <div key={num} className="flex flex-col">
-                      <div className="w-10 h-10 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center font-semibold mb-3">{num}</div>
-                      <h3 className="font-medium text-gray-900 mb-2">{title}</h3>
-                      <p className="text-sm text-gray-600">{desc}</p>
-                    </div>
-                  ))}
+          <div className="space-y-6">
+            <div className="flex items-center justify-center">
+              <div className="text-center max-w-2xl">
+                <div className="w-20 h-20 bg-gradient-to-br from-purple-500 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                  <Sparkles className="w-10 h-10 text-white" />
                 </div>
+                <h1 className="text-3xl font-bold text-gray-900 mb-3">AI 模拟面试</h1>
+                <p className="text-lg text-gray-600 mb-8 leading-relaxed">
+                  针对 <span className="font-semibold text-blue-600">{job.title}</span> 岗位，
+                  AI 面试官将根据岗位要求为您进行针对性的面试模拟训练。
+                </p>
+                <div className="bg-white rounded-xl shadow-sm p-8 mb-8">
+                  <h2 className="text-xl font-semibold text-gray-900 mb-4">面试流程</h2>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+                    {[
+                      ['1', '自我介绍', '结合目标岗位介绍您的背景'],
+                      ['2', '岗位技术问答', '针对岗位技能要求的 5 道专业问题'],
+                      ['3', '面试反馈报告', '获得针对该岗位的改进建议'],
+                    ].map(([num, title, desc]) => (
+                      <div key={num} className="flex flex-col">
+                        <div className="w-10 h-10 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center font-semibold mb-3">{num}</div>
+                        <h3 className="font-medium text-gray-900 mb-2">{title}</h3>
+                        <p className="text-sm text-gray-600">{desc}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <button onClick={handleStartInterview} className="px-8 py-4 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl hover:from-purple-700 hover:to-blue-700 transition-all font-semibold text-lg shadow-lg hover:shadow-xl">
+                  开始模拟面试
+                </button>
+                <p className="text-xs text-gray-400 mt-3">浏览器支持时，可以在面试中开启自动朗读或使用麦克风语音输入。</p>
               </div>
-              <button onClick={handleStartInterview} className="px-8 py-4 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl hover:from-purple-700 hover:to-blue-700 transition-all font-semibold text-lg shadow-lg hover:shadow-xl">
-                开始模拟面试
-              </button>
-              <p className="text-xs text-gray-400 mt-3">浏览器支持时，可以在面试中开启自动朗读或使用麦克风语音输入。</p>
+            </div>
+
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 max-w-3xl mx-auto w-full">
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-2">
+                  <History className="w-5 h-5 text-blue-600" />
+                  <h2 className="font-semibold text-gray-900">本岗位的面试记录</h2>
+                  {!historyLoading && history.length > 0 && (
+                    <span className="text-xs text-gray-400">{history.length} 场</span>
+                  )}
+                </div>
+                <button
+                  onClick={() => { void refreshHistory(); }}
+                  disabled={historyLoading}
+                  className="px-3 py-1.5 text-sm text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+                >
+                  {historyLoading ? '加载中...' : '刷新'}
+                </button>
+              </div>
+
+              {historyError && (
+                <div className="mb-3 rounded-lg bg-red-50 border border-red-100 px-3 py-2 text-sm text-red-700">
+                  {historyError}
+                </div>
+              )}
+
+              {historyLoading && history.length === 0 ? (
+                <p className="text-sm text-gray-500 py-4 text-center">正在读取面试记录...</p>
+              ) : history.length === 0 ? (
+                <p className="text-sm text-gray-500 py-4 text-center">还没有保存的面试记录。完成或中途退出的面试会自动保存在这里。</p>
+              ) : (
+                <div className="divide-y divide-gray-100">
+                  {history.map((savedSession) => {
+                    const completed = isInterviewCompleted(savedSession);
+                    return (
+                      <div key={savedSession.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium text-gray-900">{formatInterviewTime(savedSession.started_at)}</span>
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${completed ? 'bg-green-50 text-green-700' : 'bg-blue-50 text-blue-700'}`}>
+                              {interviewStatusLabel(savedSession)}
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-500 mt-1">
+                            {savedSession.message_count ?? 0} 条消息 · 已答 {savedSession.qa_count ?? 0} 题
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => { void openSavedSession(savedSession); }}
+                          disabled={openingSessionId !== null}
+                          className="px-3 py-1.5 text-sm font-medium rounded-lg border border-blue-200 text-blue-700 hover:bg-blue-50 transition-colors disabled:opacity-50 self-start sm:self-center"
+                        >
+                          {openingSessionId === savedSession.id ? '加载中...' : completed ? '查看记录' : '继续面试'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         ) : (
@@ -326,7 +498,7 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
                   </div>
                   <div>
                     <h2 className="font-semibold text-gray-900">AI 面试官</h2>
-                    <p className="text-sm text-gray-500">面试中 · {job.title}</p>
+                    <p className="text-sm text-gray-500">{sessionStatus === 'completed' ? '已完成' : '面试中'} · {job.title}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -346,10 +518,11 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
                     <Download className="w-3.5 h-3.5" />导出记录
                   </button>
                   <button
-                    onClick={endInterview}
-                    className="px-4 py-1.5 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+                    onClick={() => { void leaveSession(); }}
+                    disabled={isLoading}
+                    className="px-4 py-1.5 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
                   >
-                    结束面试
+                    {sessionStatus === 'completed' ? '返回面试首页' : '结束面试'}
                   </button>
                 </div>
               </div>
@@ -402,49 +575,69 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
               <div ref={messagesEndRef} />
             </div>
 
-            <div className="bg-white rounded-b-xl shadow-sm p-4 border-t border-gray-200">
-              <div className="flex items-end space-x-3">
-                <textarea
-                  value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
-                  onKeyPress={handleKeyPress}
-                  placeholder="输入您的回答..."
-                  disabled={isLoading || listening}
-                  rows={1}
-                  className="flex-1 resize-none border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-50"
-                  style={{ minHeight: '48px', maxHeight: '120px' }}
-                />
-                <button
-                  onClick={toggleListening}
-                  disabled={!inputSupported || isLoading}
-                  aria-label={listening ? '停止语音输入' : '开始语音输入'}
-                  aria-pressed={listening}
-                  title={inputSupported ? (listening ? '停止语音输入' : '语音输入回答') : '当前浏览器不支持语音输入（建议使用 Chrome 或 Edge）'}
-                  className={`px-3 py-3 rounded-lg border transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0 ${
-                    listening
-                      ? 'bg-red-50 border-red-300 text-red-600 hover:bg-red-100'
-                      : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'
-                  }`}
-                >
-                  {listening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
-                </button>
-                <button onClick={sendMessage} disabled={!inputValue.trim() || isLoading}
-                  className="px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0">
-                  <Send className="w-5 h-5" />
-                </button>
+            {sessionStatus === 'completed' ? (
+              <div className="bg-white rounded-b-xl shadow-sm p-5 border-t border-gray-200 text-center">
+                <p className="text-sm text-gray-600">这场面试已经结束，完整记录已保存在本机。</p>
+                <div className="mt-3 flex items-center justify-center gap-3">
+                  <button
+                    onClick={exportTranscript}
+                    className="px-4 py-2 text-sm text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-1"
+                  >
+                    <Download className="w-4 h-4" />导出记录
+                  </button>
+                  <button
+                    onClick={() => { void leaveSession(); }}
+                    className="px-4 py-2 text-sm text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+                  >
+                    返回面试首页
+                  </button>
+                </div>
               </div>
-              <p className="text-xs text-gray-500 mt-2" aria-live="polite">
-                {listening ? (
-                  '正在听你回答，再点麦克风停止；识别结果会填入输入框，确认后再发送。'
-                ) : speechError ? (
-                  <span className="text-red-600">{speechError}</span>
-                ) : inputSupported ? (
-                  '按 Enter 发送，Shift + Enter 换行；可用麦克风语音输入。'
-                ) : (
-                  '按 Enter 发送，Shift + Enter 换行。'
-                )}
-              </p>
-            </div>
+            ) : (
+              <div className="bg-white rounded-b-xl shadow-sm p-4 border-t border-gray-200">
+                <div className="flex items-end space-x-3">
+                  <textarea
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    onKeyPress={handleKeyPress}
+                    placeholder="输入您的回答..."
+                    disabled={isLoading || listening}
+                    rows={1}
+                    className="flex-1 resize-none border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-50"
+                    style={{ minHeight: '48px', maxHeight: '120px' }}
+                  />
+                  <button
+                    onClick={toggleListening}
+                    disabled={!inputSupported || isLoading}
+                    aria-label={listening ? '停止语音输入' : '开始语音输入'}
+                    aria-pressed={listening}
+                    title={inputSupported ? (listening ? '停止语音输入' : '语音输入回答') : '当前浏览器不支持语音输入（建议使用 Chrome 或 Edge）'}
+                    className={`px-3 py-3 rounded-lg border transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0 ${
+                      listening
+                        ? 'bg-red-50 border-red-300 text-red-600 hover:bg-red-100'
+                        : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'
+                    }`}
+                  >
+                    {listening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+                  </button>
+                  <button onClick={sendMessage} disabled={!inputValue.trim() || isLoading}
+                    className="px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0">
+                    <Send className="w-5 h-5" />
+                  </button>
+                </div>
+                <p className="text-xs text-gray-500 mt-2" aria-live="polite">
+                  {listening ? (
+                    '正在听你回答，再点麦克风停止；识别结果会填入输入框，确认后再发送。'
+                  ) : speechError ? (
+                    <span className="text-red-600">{speechError}</span>
+                  ) : inputSupported ? (
+                    '按 Enter 发送，Shift + Enter 换行；可用麦克风语音输入。'
+                  ) : (
+                    '按 Enter 发送，Shift + Enter 换行。'
+                  )}
+                </p>
+              </div>
+            )}
           </div>
         )}
       </div>
