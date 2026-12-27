@@ -94,8 +94,33 @@ def test_api_jobs_reads_from_sqlite(api, tmp_path):
     assert payload["data_source"] == "sqlite"
     assert len(payload["jobs"]) == 1
     assert payload["jobs"][0]["title"] == "Title 1"
-    # 和 CSV 分支保持一致：required_skills 直接来自 parse_skill_tags，带熟练度分数
-    assert payload["jobs"][0]["required_skills"] == ["Python %> 5", "SQL %> 4"]
+    assert payload["jobs"][0]["required_skills"] == ["Python", "SQL"]
+
+
+def test_api_jobs_cleans_dedupes_and_keeps_versioned_skill_names(api, tmp_path):
+    row = _row(1)
+    row["skill_tags"] = (
+        "Python , 5 , AI | SQL %> 4 , AI | python , 2 , AI | "
+        "Machine Learning %> 3 | Vue3 , 4 , AI"
+    )
+    storage.upsert_jobs(tmp_path / "jobs.db", [row])
+
+    resp = api.get("/api/jobs")
+
+    assert resp.status_code == 200
+    assert resp.get_json()["jobs"][0]["required_skills"] == [
+        "Python",
+        "SQL",
+        "Machine Learning",
+        "Vue3",
+    ]
+
+
+def test_parse_skill_tags_handles_empty_and_nan():
+    from findjobs.api_server import parse_skill_tags
+
+    assert parse_skill_tags("") == []
+    assert parse_skill_tags("nan") == []
 
 
 def test_api_jobs_migrates_csv_on_first_run(api, tmp_path):

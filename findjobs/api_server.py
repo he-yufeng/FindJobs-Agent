@@ -340,23 +340,8 @@ def get_jobs():
 
 
 def parse_skill_tags(tag_string: str) -> List[str]:
-    """解析技能标签字符串，返回技能名称列表"""
-    if not tag_string or tag_string == 'nan':
-        return []
-    
-    skills = []
-    # 格式: "技能名 %> 分数 , AI | 技能名 %> 分数 , AI"
-    parts = tag_string.split('|')
-    for part in parts:
-        part = part.strip()
-        if not part:
-            continue
-        # 提取技能名（第一个逗号前的部分）
-        skill_name = part.split(',')[0].strip()
-        if skill_name:
-            skills.append(skill_name)
-    
-    return skills
+    """解析技能标签字符串，返回纯技能名称列表（复用匹配器的格式兼容规则）。"""
+    return [name for name, _ in job_matcher.parse_job_skills(tag_string)]
 
 
 @app.route('/api/jobs/match', methods=['POST'])
