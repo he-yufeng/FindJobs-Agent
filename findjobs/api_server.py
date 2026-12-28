@@ -262,15 +262,103 @@ def _job_from_row(row, default_company: str = '') -> Dict[str, Any]:
     }
 
 
+_JOB_TEXT_FIELDS = (
+    'title', 'company', 'description', 'location', 'workplace_type',
+    'seniority', 'job_level1', 'job_level2', 'min_degree', 'major_requirement',
+    'category', 'requirements', 'skill_tags_raw',
+)
+
+
+def _job_search_text(job: Dict[str, Any]) -> str:
+    parts = [job.get(field, '') for field in _JOB_TEXT_FIELDS]
+    parts.extend(job.get('required_skills', []))
+    return '\n'.join(str(part) for part in parts if part).casefold()
+
+
+def _parse_jobs_filters() -> Dict[str, Any]:
+    args = request.args
+    remote_raw = args.get('remote', '').strip().casefold()
+    if not remote_raw:
+        remote = None
+    elif remote_raw in ('1', 'true', 'yes'):
+        remote = True
+    elif remote_raw in ('0', 'false', 'no'):
+        remote = False
+    else:
+        raise ValueError('remote must be true or false')
+
+    limit_raw = args.get('limit', '').strip()
+    offset_raw = args.get('offset', '').strip()
+    limit = None
+    offset = 0
+    if limit_raw:
+        try:
+            limit = int(limit_raw)
+        except ValueError:
+            raise ValueError('limit must be a positive integer') from None
+        if limit <= 0:
+            raise ValueError('limit must be a positive integer')
+    if offset_raw:
+        try:
+            offset = int(offset_raw)
+        except ValueError:
+            raise ValueError('offset must be a non-negative integer') from None
+        if offset < 0:
+            raise ValueError('offset must be a non-negative integer')
+
+    return {
+        'q': args.get('q', '').strip(),
+        'company': args.get('company', '').strip(),
+        'location': args.get('location', '').strip(),
+        'skill': args.get('skill', '').strip(),
+        'remote': remote,
+        'limit': limit,
+        'offset': offset,
+    }
+
+
+def _matches_job(job: Dict[str, Any], filters: Dict[str, Any]) -> bool:
+    if filters['company'] and job['company'].casefold() != filters['company'].casefold():
+        return False
+    if filters['location'] and filters['location'].casefold() not in job['location'].casefold():
+        return False
+    if filters['remote'] is not None and job['remote'] is not filters['remote']:
+        return False
+    if filters['skill']:
+        wanted = filters['skill'].casefold()
+        skills = {str(skill).casefold() for skill in job.get('required_skills', [])}
+        if wanted not in skills:
+            return False
+    terms = filters['q'].casefold().split()
+    if terms:
+        haystack = _job_search_text(job)
+        if not all(term in haystack for term in terms):
+            return False
+    return True
+
+
 @app.route('/api/jobs', methods=['GET'])
 def get_jobs():
     """获取岗位列表
-    
-    数据加载伈先级：
+
+    数据加载优先级：
     1. jobs_enriched.csv - 流水线智能分析后的完整数据（含技能评分）
     2. all_companies_jobs.json - 爬取的JSON数据（可能含技能标签）
     3. bytedance_jobs_enriched.csv - 原始字节跳动数据
+
+    查询参数：
+    - q: 空格分隔的关键词，全部命中标题、公司、描述、技能等字段（忽略大小写）
+    - company: 公司名（忽略大小写精确匹配）
+    - location: 地点子串（忽略大小写）
+    - skill: 技能名（忽略大小写精确匹配）
+    - remote: true/false，只看远程或非远程岗位
+    - limit: 正整数，限制返回条数；offset: 非负整数，跳过条数
     """
+    try:
+        filters = _parse_jobs_filters()
+    except ValueError as exc:
+        return jsonify({'error': str(exc)}), 400
+
     try:
         ensure_demo_seed(_db_path())
         jobs = []
@@ -323,14 +411,31 @@ def get_jobs():
             logging.info(f"从原始CSV加载了 {len(jobs)} 个岗位")
 
         else:
-            return jsonify({'jobs': [], 'message': 'No jobs file found'}), 200
-        
+            return jsonify({
+                'jobs': [],
+                'total': 0,
+                'unfiltered_total': 0,
+                'returned': 0,
+                'message': 'No jobs file found',
+            }), 200
+
+        # jobs_store feeds /api/jobs/match, so it always holds the full list;
+        # filters and pagination apply only to this response.
         jobs_store.clear()
         jobs_store.extend(jobs)
-        
+
+        matched = [job for job in jobs if _matches_job(job, filters)]
+        total = len(matched)
+        if filters['offset']:
+            matched = matched[filters['offset']:]
+        if filters['limit'] is not None:
+            matched = matched[:filters['limit']]
+
         return jsonify({
-            'jobs': jobs, 
-            'total': len(jobs),
+            'jobs': matched,
+            'total': total,
+            'unfiltered_total': len(jobs),
+            'returned': len(matched),
             'data_source': data_source,
         }), 200
         

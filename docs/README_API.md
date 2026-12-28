@@ -26,7 +26,7 @@ python -m findjobs.api_server
 | POST | `/api/resume/upload` | 上传 PDF 简历（`multipart/form-data`，字段 `file`），返回解析结果与技能评分 |
 | GET | `/api/resume/<resume_id>` | 简历详情 |
 | GET | `/api/resume/file/<file_id>` | 取回原 PDF 文件 |
-| GET | `/api/jobs` | 岗位列表（来自当前模式数据库；Demo 模式空库自动播种示例岗位） |
+| GET | `/api/jobs` | 岗位列表（来自当前模式数据库；Demo 模式空库自动播种示例岗位），支持筛选与分页参数，见下文 |
 | POST | `/api/jobs/match` | 岗位匹配，请求体 `{"resume_id": "..."}`，返回按匹配度排序的 `matches` |
 | POST | `/api/interview/start` | 开场白，可选 `{"resume_id": "...", "job_id": "..."}`，返回 `session_id` |
 | POST | `/api/interview/<session_id>/message` | 发送回答，按阶段返回评分与下一题 |
@@ -40,6 +40,19 @@ python -m findjobs.api_server
 ## 岗位元数据字段
 
 `GET /api/jobs` 的每个岗位包含从源适配器归一的结构化字段：`salary_range`（来自 `salary`，缺失时回退 `面议`）、`posted_date`（`publication_date` 的日期部分，缺失为空串）、`publication_date`、`expiry_date`、`remote`（布尔）、`workplace_type` 与 `seniority`。旧版岗位没有这些字段时保持向后兼容；`jobs.db` 首次读取会自动补齐新列，CSV/JSON 回退路径同样保留这些字段。
+
+## 岗位筛选与分页
+
+`GET /api/jobs` 支持以下可选查询参数，空值视为未提供：
+
+- `q`：空格分隔的关键词，每个词都必须命中标题、公司、描述、要求、地点、类别、资历或技能等字段之一，忽略大小写。
+- `company`：公司名，忽略大小写精确匹配。
+- `location`：地点子串，忽略大小写。
+- `skill`：技能名，忽略大小写精确匹配 `required_skills` 中的一项。
+- `remote`：`true`/`false`（也接受 `1`/`0`、`yes`/`no`），只看远程或非远程岗位。
+- `limit`、`offset`：`limit` 为正整数，`offset` 为非负整数，按当前岗位顺序分页。
+
+参数可以任意组合，非法 `remote`、`limit` 或 `offset` 返回 400。响应中的 `jobs` 是过滤和分页后的列表，`total` 是过滤后、分页前的命中数，`unfiltered_total` 是当前数据源的岗位总数，`returned` 是本次响应返回的条数。筛选不影响数据库，也不会缩小 `/api/jobs/match` 使用的完整岗位缓存。
 
 ## 投递跟进日期
 
