@@ -148,7 +148,7 @@ findjobs --analyze-only --max-jobs 50                           # 仅分析（�
 | `/api/resume/upload` | POST | 上传 PDF 简历，返回解析结果与技能评分 |
 | `/api/resume/<id>` | GET | 简历详情 |
 | `/api/resume/file/<id>` | GET | 取回原 PDF |
-| `/api/jobs` | GET | 岗位列表，`required_skills` 返回清洗并去重的技能名 |
+| `/api/jobs` | GET | 岗位列表，`required_skills` 返回清洗并去重的技能名；支持 `q`、`company`、`location`、`skill`、`remote`、`limit`、`offset` 筛选和分页 |
 | `/api/jobs/match` | POST | 简历×岗位匹配：返回按匹配度排序的岗位及 `matched_skills`、`missing_skills`，并附按缺口频次排序的 `top_skill_gaps`（`{"resume_id": "..."}`） |
 | `/api/interview/start` | POST | 开始模拟面试，返回 `session_id` |
 | `/api/interview/<id>/message` | POST | 发送回答，返回评分、下一题、阶段、状态与已答题数 |

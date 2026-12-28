@@ -148,7 +148,7 @@ Bundled adapters cover company career sites (Tencent, ByteDance, NetEase, Amazon
 | `/api/resume/upload` | POST | Upload a PDF resume, returns parsed info + skill scores |
 | `/api/resume/<id>` | GET | Resume details |
 | `/api/resume/file/<id>` | GET | Original PDF |
-| `/api/jobs` | GET | List job postings with cleaned, deduplicated `required_skills` |
+| `/api/jobs` | GET | List job postings with cleaned, deduplicated `required_skills`; optional `q`, `company`, `location`, `skill`, `remote`, `limit`, `offset` filters |
 | `/api/jobs/match` | POST | Match a resume against jobs: returns sorted matches with `matched_skills` and `missing_skills`, plus ranked `top_skill_gaps` (`{"resume_id": "..."}`) |
 | `/api/interview/start` | POST | Start a mock interview, returns `session_id` |
 | `/api/interview/<id>/message` | POST | Send an answer, get score + next question, stage, status, and answered count |
