@@ -83,7 +83,7 @@ python -m findjobs.api_server
 
 - `greeting` 阶段：返回过渡话术并给出第 1 题，会话进入 `phase=qa`
 - `qa` 阶段：对上一题评分并给出下一题，`evaluation` 带 `score` / `feedback` / `strengths` / `improvements`
-- `qa_count` 达到上限（默认 5）后进入 `summary`，返回 `final_feedback` 与 `average_score`
+- `qa_count` 达到上限（默认 5）后进入 `summary`，返回 `final_feedback` 与 `average_score`。最终反馈会按真实问答顺序配对全部问题与回答，平均分包含最后一次回答；`average_score` 与 `final_feedback` 同时写入 `interview_sessions`，可在会话列表与详情中读取。旧数据库首次打开时自动补列，历史会话保持空值。
 
 ## 前端接入
 

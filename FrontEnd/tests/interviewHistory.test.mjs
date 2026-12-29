@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   buildTranscriptExport,
   countQuestionsInMessages,
+  formatAverageScore,
   formatInterviewTime,
   interviewStatusLabel,
   isInterviewCompleted,
@@ -76,4 +77,32 @@ test('transcript export includes the session date, role labels, and safe filenam
   assert.match(exported.content, /\[AI面试官\]\n请自我介绍/);
   assert.match(exported.content, /\[我\]\n我是 Ada/);
   assert.equal(exported.filename, '面试记录_AI_ML Engineer_2026-12-27.txt');
+});
+
+test('average score formatting keeps one decimal and hides missing legacy scores', () => {
+  assert.equal(formatAverageScore(4), '4.0');
+  assert.equal(formatAverageScore(3.666), '3.7');
+  assert.equal(formatAverageScore(null), null);
+  assert.equal(formatAverageScore(undefined), null);
+  assert.equal(formatAverageScore(Number.NaN), null);
+});
+
+test('transcript export includes the persisted average score only when present', () => {
+  const messages = [
+    { id: 'm1', session_id: 's1', role: 'assistant', content: '请自我介绍', created_at: '' },
+  ];
+  const withScore = buildTranscriptExport(
+    messages,
+    { title: 'Backend Engineer', company: 'Acme' },
+    '2026-12-27T08:30:12',
+    4.25,
+  );
+  const withoutScore = buildTranscriptExport(
+    messages,
+    { title: 'Backend Engineer', company: 'Acme' },
+    '2026-12-27T08:30:12',
+  );
+
+  assert.match(withScore.content, /日期：2026-12-27\n平均得分：4\.3\/5\n/);
+  assert.doesNotMatch(withoutScore.content, /平均得分/);
 });

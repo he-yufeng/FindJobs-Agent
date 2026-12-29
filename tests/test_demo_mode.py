@@ -216,6 +216,11 @@ def test_interview_full_roundtrip(demo_client, tmp_path):
 
     persisted = storage.load_interview_session(tmp_path / "jobs.demo.db", session_id)
     assert persisted is not None and persisted["status"] == "completed"
+    assert persisted["average_score"] == 4.0
+    assert persisted["final_feedback"] == last["final_feedback"]
+    assert session["session"]["average_score"] == 4.0
+    assert session["session"]["final_feedback"] == last["final_feedback"]
+    assert listed[0]["average_score"] == 4.0
 
 
 def test_applications_roundtrip_on_seeded_job(demo_client):
@@ -299,3 +304,38 @@ def test_demo_jobs_expose_structured_metadata(demo_client):
     assert any(job["posted_date"] for job in jobs)
     remote = next(job for job in jobs if job["remote"])
     assert remote["workplace_type"] == "remote"
+
+
+def test_interview_average_score_includes_every_answer(demo_client, tmp_path):
+    job = demo_client.get("/api/jobs").get_json()["jobs"][0]
+    start = demo_client.post(
+        "/api/interview/start", json={"resume_id": None, "job_id": job["id"]}
+    ).get_json()
+    session_id = start["session_id"]
+    assert demo_client.post(
+        f"/api/interview/{session_id}/message", json={"message": "我是测试候选人"}
+    ).status_code == 200
+
+    answers = [
+        "你好",
+        "我做过后端项目，负责接口开发与性能优化。",
+        "详细。" * 20,
+        "详细。" * 60,
+        "详细。" * 110,
+    ]
+    scores = []
+    last = None
+    for answer in answers:
+        resp = demo_client.post(
+            f"/api/interview/{session_id}/message", json={"message": answer}
+        )
+        assert resp.status_code == 200
+        last = resp.get_json()
+        scores.append(last["evaluation"]["score"])
+
+    assert scores == [1, 2, 3, 4, 5]
+    assert last["average_score"] == 3.0
+    stored = storage.load_interview_session(tmp_path / "jobs.demo.db", session_id)
+    assert stored["average_score"] == 3.0
+    assert stored["final_feedback"]
+    assert "3.00/5" in stored["final_feedback"]

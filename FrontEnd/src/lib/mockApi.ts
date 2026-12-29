@@ -31,6 +31,8 @@ type InterviewMessageResponse = {
   stage?: string;
   status?: 'active' | 'completed';
   qa_count?: number;
+  average_score?: number | null;
+  final_feedback?: string | null;
 };
 
 export interface InterviewChatResponse {
@@ -38,6 +40,8 @@ export interface InterviewChatResponse {
   stage: string;
   status: 'active' | 'completed';
   qa_count: number;
+  average_score?: number | null;
+  final_feedback?: string | null;
 }
 
 type InterviewListResponse = {
@@ -136,6 +140,8 @@ export async function sendInterviewMessage(
     stage: data.stage ?? 'qa',
     status: data.status ?? (data.stage === 'summary' ? 'completed' : 'active'),
     qa_count: data.qa_count ?? 0,
+    average_score: data.average_score,
+    final_feedback: data.final_feedback,
   };
 }
 

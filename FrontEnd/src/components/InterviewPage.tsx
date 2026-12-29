@@ -6,6 +6,7 @@ import { useInterviewVoice } from '../lib/useInterviewVoice';
 import {
   buildTranscriptExport,
   countQuestionsInMessages,
+  formatAverageScore,
   formatInterviewTime,
   interviewStatusLabel,
   isInterviewCompleted,
@@ -123,6 +124,7 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
   const [sessionStatus, setSessionStatus] = useState<'active' | 'completed'>('active');
   const [sessionStartedAt, setSessionStartedAt] = useState('');
   const [questionCount, setQuestionCount] = useState(0);
+  const [averageScore, setAverageScore] = useState<number | null>(null);
   const [history, setHistory] = useState<InterviewSession[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState('');
@@ -207,6 +209,7 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
     setSessionStatus('active');
     setSessionStartedAt('');
     setQuestionCount(0);
+    setAverageScore(null);
     setInputValue('');
   };
 
@@ -225,6 +228,7 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
     setIsLoading(true);
     setSessionStatus('active');
     setQuestionCount(0);
+    setAverageScore(null);
     setSessionStartedAt(new Date().toISOString());
     setHistoryError('');
     skipSpeechMessageId.current = null;
@@ -266,6 +270,7 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
       );
       setSessionStartedAt(detail.session.started_at || savedSession.started_at);
       setSessionStatus(completed ? 'completed' : 'active');
+      setAverageScore(detail.session.average_score ?? savedSession.average_score ?? null);
       setSessionStarted(true);
     } catch (error) {
       setHistoryError('加载面试记录失败: ' + (error instanceof Error ? error.message : '未知错误'));
@@ -301,6 +306,9 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
       }]);
       if (response.status === 'completed' || response.stage === 'summary') {
         setSessionStatus('completed');
+        if (response.average_score != null) {
+          setAverageScore(response.average_score);
+        }
         void refreshHistory();
       }
     } catch (error) {
@@ -340,6 +348,7 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
       messages,
       job,
       sessionStartedAt || new Date().toISOString(),
+      averageScore,
     );
     const blob = new Blob([exported.content], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -461,6 +470,7 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
                 <div className="divide-y divide-gray-100">
                   {history.map((savedSession) => {
                     const completed = isInterviewCompleted(savedSession);
+                    const scoreLabel = formatAverageScore(savedSession.average_score);
                     return (
                       <div key={savedSession.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3">
                         <div>
@@ -469,6 +479,11 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
                             <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${completed ? 'bg-green-50 text-green-700' : 'bg-blue-50 text-blue-700'}`}>
                               {interviewStatusLabel(savedSession)}
                             </span>
+                            {scoreLabel && (
+                              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700">
+                                平均 {scoreLabel}/5
+                              </span>
+                            )}
                           </div>
                           <p className="text-xs text-gray-500 mt-1">
                             {savedSession.message_count ?? 0} 条消息 · 已答 {savedSession.qa_count ?? 0} 题
@@ -498,7 +513,10 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
                   </div>
                   <div>
                     <h2 className="font-semibold text-gray-900">AI 面试官</h2>
-                    <p className="text-sm text-gray-500">{sessionStatus === 'completed' ? '已完成' : '面试中'} · {job.title}</p>
+                    <p className="text-sm text-gray-500">
+                      {sessionStatus === 'completed' ? '已完成' : '面试中'} · {job.title}
+                      {sessionStatus === 'completed' && formatAverageScore(averageScore) && ` · 平均 ${formatAverageScore(averageScore)}/5`}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -577,7 +595,10 @@ export default function InterviewPage({ job, onBack }: InterviewPageProps) {
 
             {sessionStatus === 'completed' ? (
               <div className="bg-white rounded-b-xl shadow-sm p-5 border-t border-gray-200 text-center">
-                <p className="text-sm text-gray-600">这场面试已经结束，完整记录已保存在本机。</p>
+                <p className="text-sm text-gray-600">
+                  这场面试已经结束，完整记录已保存在本机。
+                  {formatAverageScore(averageScore) && ` 平均得分 ${formatAverageScore(averageScore)}/5。`}
+                </p>
                 <div className="mt-3 flex items-center justify-center gap-3">
                   <button
                     onClick={exportTranscript}

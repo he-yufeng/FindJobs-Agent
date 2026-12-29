@@ -458,7 +458,22 @@ class InterviewAgent:
                     "qa_count": qa_count
                 }
             # 进入总结
-            summary = self.generate_final_feedback(conversation_history, resume_data, job_data)
+            evaluation_payload = (
+                {
+                    "score": evaluation.score,
+                    "feedback": evaluation.feedback,
+                    "strengths": evaluation.strengths,
+                    "improvements": evaluation.improvements,
+                }
+                if evaluation
+                else None
+            )
+            summary = self.generate_final_feedback(
+                conversation_history,
+                resume_data,
+                job_data,
+                last_evaluation=evaluation_payload,
+            )
             parts: List[str] = []
             if evaluation:
                 parts.append(f"[Last question score: {evaluation.score}/5]")
@@ -469,12 +484,7 @@ class InterviewAgent:
                 "message": "\n\n".join([p for p in parts if p]),
                 "phase": "summary",
                 "question": None,
-                "evaluation": {
-                    "score": evaluation.score if evaluation else None,
-                    "feedback": evaluation.feedback if evaluation else None,
-                    "strengths": evaluation.strengths if evaluation else [],
-                    "improvements": evaluation.improvements if evaluation else []
-                } if evaluation else None,
+                "evaluation": evaluation_payload,
                 "qa_count": qa_count,
                 "final_feedback": summary.get("final_feedback"),
                 "average_score": summary.get("average_score")
@@ -493,29 +503,36 @@ class InterviewAgent:
         self,
         conversation_history: List[Dict[str, Any]],
         resume_data: Optional[Dict[str, Any]],
-        job_data: Optional[Dict[str, Any]]
+        job_data: Optional[Dict[str, Any]],
+        last_evaluation: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Generate the final feedback report."""
         resume_context = self._build_resume_context(resume_data)
         job_context = self._build_job_context(job_data)
-        
-        # Collect all evaluations, questions, and user answers
-        evaluations = []
-        questions_asked = []
-        answers_given = []
-        
+
+        evaluations = [
+            msg["evaluation"]
+            for msg in conversation_history
+            if isinstance(msg.get("evaluation"), dict)
+        ]
+        if isinstance(last_evaluation, dict):
+            evaluations.append(last_evaluation)
+
+        pairs: List[tuple[str, str]] = []
+        pending_question: Optional[str] = None
         for msg in conversation_history:
-            if msg.get('evaluation'):
-                evaluations.append(msg['evaluation'])
-            if msg.get('question'):
-                questions_asked.append(msg['question'])
-            if msg.get('role') == 'user':
-                answers_given.append(msg.get('content', ''))
-        
+            if msg.get("role") == "assistant" and msg.get("question"):
+                pending_question = str(msg["question"])
+            elif msg.get("role") == "user" and pending_question is not None:
+                answer = str(msg.get("content", ""))
+                if answer.strip():
+                    pairs.append((pending_question, answer))
+                    pending_question = None
+
         # Compute average score
         scores = [e.get('score') for e in evaluations if e and e.get('score') is not None]
         avg_score = sum(scores) / len(scores) if scores else 0
-        
+
         system_prompt = (
             "You are a senior HR expert and career coach. "
             "You MUST respond in Chinese (中文)."
@@ -523,12 +540,12 @@ class InterviewAgent:
             "The report should include: overall evaluation, key strengths, main areas for improvement, skill profile, and concrete learning suggestions. "
             "Tone: friendly, encouraging, but professional and honest."
         )
-        
+
         interview_summary = "Interview record:\n"
-        for i, (q, a) in enumerate(zip(questions_asked, answers_given), 1):
-            interview_summary += f"\nQuestion {i}: {q}\nAnswer: {a[:200]}...\n"
-            if i < len(evaluations) and evaluations[i-1]:
-                eval_data = evaluations[i-1]
+        for i, (question, answer) in enumerate(pairs, 1):
+            interview_summary += f"\nQuestion {i}: {question}\nAnswer: {answer[:200]}...\n"
+            if i <= len(evaluations) and evaluations[i - 1]:
+                eval_data = evaluations[i - 1]
                 interview_summary += f"Score: {eval_data.get('score', 'N/A')}/5\n"
                 if eval_data.get('feedback'):
                     interview_summary += f"Feedback: {eval_data.get('feedback')}\n"

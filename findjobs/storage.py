@@ -135,7 +135,9 @@ CREATE TABLE IF NOT EXISTS interview_sessions (
     stage TEXT NOT NULL DEFAULT 'greeting',
     phase TEXT NOT NULL DEFAULT 'greeting',
     qa_count INTEGER NOT NULL DEFAULT 0,
-    max_qa INTEGER NOT NULL DEFAULT 5
+    max_qa INTEGER NOT NULL DEFAULT 5,
+    average_score REAL,
+    final_feedback TEXT
 )
 """
 
@@ -206,6 +208,13 @@ def init_db(db_path: str | Path) -> None:
         )
         conn.execute(_RESUMES_SCHEMA)
         conn.execute(_INTERVIEW_SESSIONS_SCHEMA)
+        interview_columns = {
+            row[1] for row in conn.execute("PRAGMA table_info(interview_sessions)")
+        }
+        if "average_score" not in interview_columns:
+            conn.execute("ALTER TABLE interview_sessions ADD COLUMN average_score REAL")
+        if "final_feedback" not in interview_columns:
+            conn.execute("ALTER TABLE interview_sessions ADD COLUMN final_feedback TEXT")
         conn.execute(_INTERVIEW_MESSAGES_SCHEMA)
         conn.execute(_INTERVIEW_MESSAGES_INDEX)
         conn.execute(_CRAWL_SEEN_SCHEMA)
@@ -764,8 +773,8 @@ def save_interview_session(db_path: str | Path, session: dict) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO interview_sessions"
             " (id, resume_id, job_id, started_at, finished_at, status,"
-            "  stage, phase, qa_count, max_qa)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "  stage, phase, qa_count, max_qa, average_score, final_feedback)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 session["id"],
                 session.get("resume_id"),
@@ -777,6 +786,8 @@ def save_interview_session(db_path: str | Path, session: dict) -> None:
                 session.get("phase", "greeting"),
                 int(session.get("qa_count", 0)),
                 int(session.get("max_qa", 5)),
+                session.get("average_score"),
+                session.get("final_feedback"),
             ),
         )
 
@@ -850,6 +861,8 @@ def load_interview_session(db_path: str | Path, session_id: str) -> dict | None:
         "phase": row["phase"],
         "qa_count": row["qa_count"],
         "max_qa": row["max_qa"],
+        "average_score": row["average_score"],
+        "final_feedback": row["final_feedback"],
     }
     session["messages"] = [_message_from_row(m) for m in messages]
     return session
@@ -879,6 +892,8 @@ def list_interview_sessions(db_path: str | Path) -> list[dict]:
             "stage": row["stage"],
             "qa_count": row["qa_count"],
             "message_count": row["message_count"],
+            "average_score": row["average_score"],
+            "final_feedback": row["final_feedback"],
         }
         for row in rows
     ]

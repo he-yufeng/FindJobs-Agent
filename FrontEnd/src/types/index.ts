@@ -92,6 +92,8 @@ export interface InterviewSession {
   qa_count?: number;
   max_qa?: number;
   message_count?: number;
+  average_score?: number | null;
+  final_feedback?: string | null;
 }
 
 export interface InterviewMessage {
