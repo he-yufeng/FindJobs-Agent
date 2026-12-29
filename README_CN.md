@@ -137,7 +137,7 @@ findjobs --analyze-only --max-jobs 50                           # 仅分析（�
 
 ### 岗位数据源
 
-内置适配器覆盖公司招聘站（腾讯、字节跳动、网易、Amazon、大疆、携程）、免 key 招聘平台（Greenhouse、Lever、Ashby、SmartRecruiters、Recruitee、美团）和远程岗位源（Remotive、freehire、Himalayas、Remote OK、Jobicy、We Work Remotely、Working Nomads、Landing.jobs、Jobspresso、Arbeitnow、Workable、Hacker News）。每个源默认关闭，用对应 `--<name>` 打开，无需 API key；`--list` 列出已实测通过的条目。完整参数、接口地址和实测记录见 [docs/SOURCES_CN.md](docs/SOURCES_CN.md)。
+内置适配器覆盖公司招聘站（腾讯、字节跳动、网易、Amazon、大疆、携程）、免 key 招聘平台（Greenhouse、Lever、Ashby、SmartRecruiters、Recruitee、Personio、美团）和远程岗位源（Remotive、freehire、Himalayas、Remote OK、Jobicy、We Work Remotely、Working Nomads、Landing.jobs、Jobspresso、Arbeitnow、Workable、Hacker News）。每个源默认关闭，用对应 `--<name>` 打开，无需 API key；`--list` 列出已实测通过的条目。完整参数、接口地址和实测记录见 [docs/SOURCES_CN.md](docs/SOURCES_CN.md)。
 
 **数据源可插拔**。爬虫、第三方招聘 API、本地 JSON 文件统一走 `JobSource` 接口（`findjobs/job_source.py`）：实现 `name` + `fetch()` 返回统一 schema 的岗位字典，再调用 `register_source(...)` 挂上即可。pipeline 遍历注册表、跨源去重，`pipeline.step1_crawl_jobs(sources=[...])` 也接受整体替换的自定义源列表。
 
