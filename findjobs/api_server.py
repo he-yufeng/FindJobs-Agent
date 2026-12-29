@@ -269,6 +269,21 @@ _JOB_TEXT_FIELDS = (
 )
 
 
+def _load_job_for_interview(db_path: Path, job_id: Any) -> Dict[str, Any] | None:
+    """Resolve interview job context from the in-memory cache or SQLite."""
+    if not job_id:
+        return None
+    wanted = str(job_id)
+    for job in jobs_store:
+        if str(job.get('id')) == wanted:
+            return job
+    for row in storage.load_jobs(db_path):
+        job = _job_from_row(row)
+        if job['id'] == wanted:
+            return job
+    return None
+
+
 def _job_search_text(job: Dict[str, Any]) -> str:
     parts = [job.get(field, '') for field in _JOB_TEXT_FIELDS]
     parts.extend(job.get('required_skills', []))
@@ -494,7 +509,7 @@ def start_interview():
         resume_data = storage.load_resume(db_path, resume_id) if resume_id else None
         if resume_id and resume_data is None:
             return jsonify({'error': 'Resume not found'}), 404
-        job_data = next((j for j in jobs_store if j['id'] == job_id), None) if job_id else None
+        job_data = _load_job_for_interview(db_path, job_id)
 
         session_id = str(uuid.uuid4())
 
@@ -574,7 +589,7 @@ def send_interview_message(session_id: str):
 
         # 获取简历和岗位信息
         resume_data = storage.load_resume(db_path, session['resume_id']) if session['resume_id'] else None
-        job_data = next((j for j in jobs_store if j['id'] == session['job_id']), None) if session['job_id'] else None
+        job_data = _load_job_for_interview(db_path, session['job_id'])
 
         # 生成AI回复
         response = interview_agent.respond(
@@ -594,6 +609,10 @@ def send_interview_message(session_id: str):
         if new_phase == 'summary':
             session['status'] = 'completed'
             session['finished_at'] = session.get('finished_at') or datetime.now().isoformat()
+            if response.get('average_score') is not None:
+                session['average_score'] = response['average_score']
+            if response.get('final_feedback') is not None:
+                session['final_feedback'] = response['final_feedback']
 
         # 构建回复内容
         reply_content = response.get('message', '')
@@ -665,6 +684,8 @@ def _interview_session_payload(session: dict) -> dict:
         'stage': session.get('stage'),
         'qa_count': session.get('qa_count', 0),
         'max_qa': session.get('max_qa', 5),
+        'average_score': session.get('average_score'),
+        'final_feedback': session.get('final_feedback'),
     }
 
 

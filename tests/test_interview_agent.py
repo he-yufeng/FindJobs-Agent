@@ -135,3 +135,87 @@ def test_evaluate_answer_returns_none_on_unparseable_llm_output():
     agent.llm = _GarbageLLM()
 
     assert agent.evaluate_answer("q", "a", None, None) is None
+
+
+def test_final_feedback_pairs_questions_with_answers_and_counts_last_score():
+    agent = _agent()
+
+    class _CaptureLLM:
+        def __init__(self):
+            self.user_prompt = ""
+
+        def chat(self, system_prompt, user_prompt, response_format=None, temperature=None):
+            self.user_prompt = user_prompt
+            return "最终反馈报告"
+
+    llm = _CaptureLLM()
+    agent.llm = llm
+    history = [
+        {"role": "assistant", "content": "请自我介绍", "question": None, "evaluation": None},
+        {"role": "user", "content": "self-intro text"},
+        {"role": "assistant", "content": "Question 1", "question": "What is a GIL?", "evaluation": None},
+        {"role": "user", "content": "answer one"},
+        {
+            "role": "assistant",
+            "content": "Question 2",
+            "question": "How does a lock work?",
+            "evaluation": {"score": 5, "feedback": "great"},
+        },
+        {"role": "user", "content": "answer two"},
+        {
+            "role": "assistant",
+            "content": "Question 3",
+            "question": "What is a race?",
+            "evaluation": {"score": 3, "feedback": "ok"},
+        },
+        {"role": "user", "content": "answer three"},
+    ]
+
+    result = agent.generate_final_feedback(
+        history,
+        None,
+        {"title": "Backend", "company": "Acme"},
+        last_evaluation={"score": 1, "feedback": "weak"},
+    )
+
+    assert result["average_score"] == 3.0
+    assert "Question 1: What is a GIL?\nAnswer: answer one" in llm.user_prompt
+    assert "Question 2: How does a lock work?\nAnswer: answer two" in llm.user_prompt
+    assert "Question 3: What is a race?\nAnswer: answer three" in llm.user_prompt
+    assert "self-intro text" not in llm.user_prompt
+    assert "Score: 1/5" in llm.user_prompt
+    assert "Average score: 3.00/5.00" in llm.user_prompt
+
+
+def test_summary_response_passes_last_evaluation_to_feedback():
+    from findjobs.interview_agent import AnswerEvaluation
+
+    agent = _agent()
+    captured = {}
+
+    def fake_evaluate(question, answer, resume_data, job_data):
+        return AnswerEvaluation(score=1, feedback="weak", strengths=[], improvements=[])
+
+    def fake_final_feedback(conversation_history, resume_data, job_data, last_evaluation=None):
+        captured["last_evaluation"] = last_evaluation
+        return {"message": "final", "final_feedback": "report", "average_score": 2.5}
+
+    agent.evaluate_answer = fake_evaluate
+    agent.generate_final_feedback = fake_final_feedback
+    history = [
+        {"role": "assistant", "content": "Question 5", "question": "Q5?"},
+        {"role": "user", "content": "my last answer"},
+    ]
+
+    result = agent.respond(
+        "my last answer",
+        history,
+        None,
+        None,
+        {"phase": "qa", "qa_count": 4, "max_qa": 5},
+    )
+
+    assert result["phase"] == "summary"
+    assert captured["last_evaluation"]["score"] == 1
+    assert result["average_score"] == 2.5
+    assert result["final_feedback"] == "report"

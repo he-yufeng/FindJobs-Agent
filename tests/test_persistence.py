@@ -299,9 +299,16 @@ def test_interview_marks_completed_when_agent_returns_summary(tmp_path):
     assert detail["session"]["stage"] == "summary"
     assert detail["session"]["qa_count"] == 5
     assert detail["session"]["finished_at"]
+    assert detail["session"]["average_score"] == 4.0
+    assert detail["session"]["final_feedback"] == "整体不错"
     listed = client.get("/api/interview").get_json()["sessions"]
     assert listed[0]["status"] == "completed"
     assert listed[0]["message_count"] == 3
+    assert listed[0]["average_score"] == 4.0
+    assert listed[0]["final_feedback"] == "整体不错"
+    stored = storage.load_interview_session(tmp_path / "jobs.db", session_id)
+    assert stored["average_score"] == 4.0
+    assert stored["final_feedback"] == "整体不错"
 
 
 def test_finish_interview_is_idempotent(tmp_path):
@@ -325,3 +332,94 @@ def test_finish_interview_is_idempotent(tmp_path):
     detail = client.get(f"/api/interview/{session_id}").get_json()
     assert detail["session"]["status"] == "completed"
     assert len(detail["messages"]) == 1
+
+
+def test_interview_session_roundtrip_persists_report_fields(db_path):
+    session = _session()
+    session.update(
+        {
+            "status": "completed",
+            "stage": "summary",
+            "phase": "summary",
+            "average_score": 4.25,
+            "final_feedback": "整体不错，继续练习系统设计。",
+        }
+    )
+    storage.save_interview_session(db_path, session)
+
+    loaded = storage.load_interview_session(db_path, "s1")
+    assert loaded["average_score"] == 4.25
+    assert loaded["final_feedback"] == "整体不错，继续练习系统设计。"
+
+    listed = storage.list_interview_sessions(db_path)
+    assert listed[0]["average_score"] == 4.25
+    assert listed[0]["final_feedback"] == "整体不错，继续练习系统设计。"
+
+
+def test_init_db_migrates_legacy_interview_sessions_columns(db_path):
+    with sqlite3.connect(str(db_path)) as conn:
+        conn.execute(
+            "CREATE TABLE interview_sessions ("
+            "id TEXT PRIMARY KEY, resume_id TEXT, job_id TEXT, started_at TEXT NOT NULL,"
+            " finished_at TEXT, status TEXT NOT NULL DEFAULT 'active',"
+            " stage TEXT NOT NULL DEFAULT 'greeting', phase TEXT NOT NULL DEFAULT 'greeting',"
+            " qa_count INTEGER NOT NULL DEFAULT 0, max_qa INTEGER NOT NULL DEFAULT 5)"
+        )
+        conn.execute(
+            "INSERT INTO interview_sessions (id, started_at, status) VALUES ('s1', '2026-09-05T10:01:00', 'active')"
+        )
+
+    storage.init_db(db_path)
+
+    with sqlite3.connect(str(db_path)) as conn:
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(interview_sessions)")}
+    assert {"average_score", "final_feedback"} <= columns
+    session = storage.load_interview_session(db_path, "s1")
+    assert session["average_score"] is None
+    assert session["final_feedback"] is None
+
+
+def test_saved_interview_retains_job_context_after_restart(tmp_path):
+    import importlib
+
+    import findjobs.api_server as api_server
+
+    storage.upsert_jobs(
+        tmp_path / "jobs.db",
+        [{"job_id": "job-1", "job_title": "Backend Engineer", "company_name": "Acme"}],
+    )
+
+    class _RecordingAgent:
+        def __init__(self):
+            self.started_jobs = []
+            self.responded_jobs = []
+
+        def start_interview(self, resume_data, job_data):
+            self.started_jobs.append(job_data)
+            return {"greeting": "你好", "self_intro": "请自我介绍", "stage": "greeting"}
+
+        def respond(self, user_message, conversation_history, resume_data, job_data, session_state):
+            self.responded_jobs.append(job_data)
+            return {
+                "message": "下一题",
+                "phase": "qa",
+                "qa_count": 1,
+                "question": "Explain HTTP caching.",
+                "evaluation": {"score": 4},
+            }
+
+    client = _wire(api_server, tmp_path)
+    api_server.jobs_store.clear()
+    agent = _RecordingAgent()
+    api_server.interview_agent = agent
+    session_id = client.post(
+        "/api/interview/start", json={"resume_id": None, "job_id": "job-1"}
+    ).get_json()["session_id"]
+    assert agent.started_jobs[0]["title"] == "Backend Engineer"
+
+    reloaded = importlib.reload(api_server)
+    client = _wire(reloaded, tmp_path)
+    reloaded.interview_agent = _RecordingAgent()
+    resp = client.post(f"/api/interview/{session_id}/message", json={"message": "benefit"})
+    assert resp.status_code == 200
+    assert reloaded.interview_agent.responded_jobs[0]["title"] == "Backend Engineer"
