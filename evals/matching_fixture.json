@@ -1,0 +1,345 @@
+[
+  {
+    "name": "backend-ranking",
+    "note": "Backend resume ranks the exact stack above a partial data role and an unrelated frontend role.",
+    "resume_skills": [
+      {
+        "skill_name": "Python",
+        "score": 5
+      },
+      {
+        "skill_name": "Java",
+        "score": 5
+      },
+      {
+        "skill_name": "MySQL",
+        "score": 4
+      },
+      {
+        "skill_name": "Redis",
+        "score": 3
+      }
+    ],
+    "jobs": [
+      {
+        "id": "j-backend",
+        "skill_tags_raw": "Python , 5 , AI | Java , 5 , AI | MySQL , 4 , AI | Kubernetes , 4 , AI",
+        "required_skills": []
+      },
+      {
+        "id": "j-data",
+        "skill_tags_raw": "Python , 5 , AI | Pandas , 4 , AI",
+        "required_skills": []
+      },
+      {
+        "id": "j-frontend",
+        "skill_tags_raw": "React , 4 , AI | Vue , 3 , AI",
+        "required_skills": []
+      }
+    ],
+    "expected_order": [
+      "j-backend",
+      "j-data",
+      "j-frontend"
+    ],
+    "expected": {
+      "j-backend": {
+        "match_score": 82,
+        "matched_skills": [
+          "Python",
+          "Java",
+          "MySQL"
+        ],
+        "missing_skills": [
+          "Kubernetes"
+        ]
+      },
+      "j-data": {
+        "match_score": 70,
+        "matched_skills": [
+          "Python"
+        ],
+        "missing_skills": [
+          "Pandas"
+        ]
+      },
+      "j-frontend": {
+        "match_score": 0,
+        "matched_skills": [],
+        "missing_skills": [
+          "React",
+          "Vue"
+        ]
+      }
+    },
+    "expected_gaps": [
+      {
+        "skill": "Kubernetes",
+        "job_count": 1
+      },
+      {
+        "skill": "Pandas",
+        "job_count": 1
+      },
+      {
+        "skill": "React",
+        "job_count": 1
+      },
+      {
+        "skill": "Vue",
+        "job_count": 1
+      }
+    ]
+  },
+  {
+    "name": "case-and-fuzzy",
+    "note": "Case-insensitive exact matches and two-letter fuzzy matching both stay deterministic.",
+    "resume_skills": [
+      {
+        "skill_name": "python",
+        "score": 5
+      },
+      {
+        "skill_name": "advanced-ml",
+        "score": 3
+      }
+    ],
+    "jobs": [
+      {
+        "id": "j-ml",
+        "skill_tags_raw": "ML , 5 , AI",
+        "required_skills": []
+      },
+      {
+        "id": "j-python",
+        "skill_tags_raw": "PYTHON , 5 , AI",
+        "required_skills": []
+      }
+    ],
+    "expected_order": [
+      "j-python",
+      "j-ml"
+    ],
+    "expected": {
+      "j-python": {
+        "match_score": 100,
+        "matched_skills": [
+          "PYTHON"
+        ],
+        "missing_skills": []
+      },
+      "j-ml": {
+        "match_score": 84,
+        "matched_skills": [
+          "ML"
+        ],
+        "missing_skills": []
+      }
+    }
+  },
+  {
+    "name": "single-letter-guard",
+    "note": "A one-letter skill such as R must not fuzzy-match inside React.",
+    "resume_skills": [
+      {
+        "skill_name": "React",
+        "score": 4
+      }
+    ],
+    "jobs": [
+      {
+        "id": "j-r",
+        "skill_tags_raw": "R , 4 , AI",
+        "required_skills": []
+      },
+      {
+        "id": "j-rust",
+        "skill_tags_raw": "Rust , 4 , AI",
+        "required_skills": []
+      }
+    ],
+    "expected_order": [
+      "j-r",
+      "j-rust"
+    ],
+    "expected": {
+      "j-r": {
+        "match_score": 0,
+        "matched_skills": [],
+        "missing_skills": [
+          "R"
+        ]
+      },
+      "j-rust": {
+        "match_score": 0,
+        "matched_skills": [],
+        "missing_skills": [
+          "Rust"
+        ]
+      }
+    }
+  },
+  {
+    "name": "required-skills-fallback",
+    "note": "Jobs without skill tags fall back to required_skills with the default job score.",
+    "resume_skills": [
+      {
+        "skill_name": "React",
+        "score": 4
+      },
+      {
+        "skill_name": "TypeScript",
+        "score": 3
+      }
+    ],
+    "jobs": [
+      {
+        "id": "j-fe",
+        "skill_tags_raw": "",
+        "required_skills": [
+          "React",
+          "TypeScript",
+          "CSS"
+        ]
+      },
+      {
+        "id": "j-empty",
+        "skill_tags_raw": "",
+        "required_skills": []
+      }
+    ],
+    "expected_order": [
+      "j-fe",
+      "j-empty"
+    ],
+    "expected": {
+      "j-fe": {
+        "match_score": 68,
+        "matched_skills": [
+          "React",
+          "TypeScript"
+        ],
+        "missing_skills": [
+          "CSS"
+        ]
+      },
+      "j-empty": {
+        "match_score": 0,
+        "matched_skills": [],
+        "missing_skills": []
+      }
+    }
+  },
+  {
+    "name": "count-before-score",
+    "note": "Ranking prefers more matched skills before a higher resume score.",
+    "resume_skills": [
+      {
+        "skill_name": "Python",
+        "score": 4
+      },
+      {
+        "skill_name": "Machine Learning",
+        "score": 3
+      },
+      {
+        "skill_name": "Docker",
+        "score": 5
+      }
+    ],
+    "jobs": [
+      {
+        "id": "j-one-lower",
+        "skill_tags_raw": "Python , 5 , AI | Linux , 4 , AI",
+        "required_skills": []
+      },
+      {
+        "id": "j-two",
+        "skill_tags_raw": "Python , 5 , AI | Docker , 4 , AI",
+        "required_skills": []
+      },
+      {
+        "id": "j-one-higher",
+        "skill_tags_raw": "Docker , 4 , AI | Go , 4 , AI",
+        "required_skills": []
+      }
+    ],
+    "expected_order": [
+      "j-two",
+      "j-one-higher",
+      "j-one-lower"
+    ],
+    "expected": {
+      "j-two": {
+        "match_score": 96,
+        "matched_skills": [
+          "Python",
+          "Docker"
+        ],
+        "missing_skills": []
+      },
+      "j-one-higher": {
+        "match_score": 70,
+        "matched_skills": [
+          "Docker"
+        ],
+        "missing_skills": [
+          "Go"
+        ]
+      },
+      "j-one-lower": {
+        "match_score": 62,
+        "matched_skills": [
+          "Python"
+        ],
+        "missing_skills": [
+          "Linux"
+        ]
+      }
+    },
+    "expected_gaps": [
+      {
+        "skill": "Go",
+        "job_count": 1
+      },
+      {
+        "skill": "Linux",
+        "job_count": 1
+      }
+    ]
+  },
+  {
+    "name": "duplicate-tags",
+    "note": "Case-duplicate job tags keep the highest job score and one matched skill.",
+    "resume_skills": [
+      {
+        "skill_name": "Python",
+        "score": 4
+      },
+      {
+        "skill_name": "Machine Learning",
+        "score": 3
+      }
+    ],
+    "jobs": [
+      {
+        "id": "j-dup",
+        "skill_tags_raw": "Python , 5 , AI | python, 2, AI | Machine Learning %> 4",
+        "required_skills": []
+      }
+    ],
+    "expected_order": [
+      "j-dup"
+    ],
+    "expected": {
+      "j-dup": {
+        "match_score": 88,
+        "matched_skills": [
+          "Python",
+          "Machine Learning"
+        ],
+        "missing_skills": []
+      }
+    }
+  }
+]

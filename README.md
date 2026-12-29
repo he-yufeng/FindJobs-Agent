@@ -56,6 +56,7 @@ Four pieces wired into one flow: a crawler pulls postings from company career si
 - **SQLite persistence** — analyzed postings are stored in a local `jobs.db`; existing CSV data is migrated automatically on first run, with CSV/JSON as fallback. Uploaded resumes and mock-interview transcripts live in the same database, so restarting the API server no longer wipes them. Demo mode keeps its own `jobs.demo.db`, so sample data never leaks into a live database.
 - **Structured job metadata and filters** — salaries, publication/expiry dates, remote/workplace type, and seniority from the source adapters are persisted in `jobs.db` and returned by `/api/jobs`; older databases get the new columns automatically. The jobs page shows the real salary, date, and remote badge, and can filter for remote roles or postings from the last 7/30 days and sort by match score or newest posting.
 - **Incremental crawls** — `python pipeline.py --incremental` keeps a seen-ledger in `jobs.db`: postings a previous run already fetched skip the analysis step and the LLM budget, and sources that list newest-first (Tencent, verified against the live API) stop paging once a full page is already-seen. Repeats report "pulled X, new Y" per source; a run with nothing new skips analysis and export entirely.
+- **Offline regression evals** — `python -m evals.run_matching_eval` pins matcher ordering, scores, matched/missing skills and top skill gaps on synthetic resumes and job lists; the tagging and interview fixtures remain opt-in with `FINDJOBS_EVAL=1`.
 
 ## Project Structure
 
