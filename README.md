@@ -141,6 +141,8 @@ Bundled adapters cover company career sites (Tencent, ByteDance, NetEase, Amazon
 
 **Pluggable job sources.** Crawlers, third-party APIs, and local JSON files share one `JobSource` interface (`findjobs/job_source.py`): implement `name` + `fetch()` returning canonical job dicts, then call `register_source(...)`. The pipeline walks the registry, dedupes across sources, and `pipeline.step1_crawl_jobs(sources=[...])` accepts a custom replacement list.
 
+Add `--thejobsapi` to a pipeline run to include up to 100 US postings from the free daily feed of The [Jobs API](https://thejobsapi.com/). Use `--thejobsapi 500` for up to five pages. It is off by default, requires no API key and runs alongside your existing sources.
+
 ## API Endpoints
 
 | Endpoint | Method | Description |
