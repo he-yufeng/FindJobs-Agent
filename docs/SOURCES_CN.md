@@ -137,6 +137,13 @@ findjobs --personio --personio-companies personio --personio-language en --perso
 python -m findjobs.personio_source -c personio -l en -m 50
 ```
 
+第二十个内置源 **Breezy HR** 读取免 key 的公开招聘 JSON feed `https://{company}.breezy.hr/json`，按公司 subdomain 一次调用。每条岗位自带 id、标题、规范链接、发布时间、雇佣类型、部门、主/附加地点及 `is_remote` 标记、可选薪资文本和公司名称/logo/slug；适配器归一时间和远程标记，跳过无效 slug、无标题记录、重复 id 和返回 404 的招聘板，并因列表 feed 不提供正文而将岗位描述留空。默认关闭：
+
+```bash
+findjobs --breezy --breezy-companies lufco,simera-sense --breezy-max 100
+python -m findjobs.breezy_source -c lufco -m 50
+```
+
 ### 岗位数据来源
 
 爬虫注册表只收实测存活的适配器（`--list` 可查），全部走各家招聘官网面向求职者的公开职位 API，不需要登录、不需要 key、不绕反爬。
@@ -169,6 +176,7 @@ python -m findjobs.personio_source -c personio -l en -m 50
 | Workable | `jobs.workable.com/api/v1/jobs` | 免 key 公开职位搜索 API，支持 `query`、`location`、`workplace` 筛选和 `nextPageToken` 分页（每页 20 条）；公司、标题、HTML 描述与要求、地点、工作方式、雇佣类型、发布时间和 Workable 岗位链接齐全。`--workable` 开启并配 `--workable-query`、`--workable-location`、`--workable-workplace`、`--workable-max`，2026-12-25 实测在线（5 条） |
 | Hacker News Who is hiring? | `hn.algolia.com/api/v1/search_by_date` 与 `/items/{thread_id}` | 免 key 的 Algolia 公开 API，读取每月 `Ask HN: Who is hiring?` 线程；顶层评论按 `Company \| Role \| Location` 解析，描述清为纯文本，第一个外部 http(s) 链接作为申请链接，`source_url` 保留 HN 评论链接，带 remote/hybrid/onsite 标记与发布时间。`--hackernews` 开启并配 `--hackernews-thread`、`--hackernews-max`；2026-12-25 在 2026 年 12 月线程实测解析 5 条评论 |
 | Personio | `{company}.jobs.personio.de/xml` | 免 key 公开 XML 岗位 feed（按公司 subdomain 一次调用）；自带 id、公司、办公室/其他办公室、部门、标题、清洗为纯文本的合并 HTML 描述、雇佣类型、工时安排、资历、职能、创建时间、申请链接、可选经验要求与逗号分隔关键词。`--personio` 开启并配 `--personio-companies`、`--personio-language`、`--personio-max`；2026-12-30 实测 personio 有 68 条岗位 |
+| Breezy HR 招聘板 | `{company}.breezy.hr/json` | 免 key 公开 JSON 列表（按公司 subdomain 一次调用）；自带 id、标题、链接、发布时间、雇佣类型、部门、地点及远程标记、可选薪资文本、公司名称/logo/slug；列表 feed 不含岗位正文。`--breezy` 开启并配 `--breezy-companies`、`--breezy-max`；2026-12-30 实测 lufco 30 条、simera-sense 15 条 |
 
 `data/latest_jobs.json` 是最近一次抓取的快照，共 1,180 条岗位（以上 4 家，2026-09-24 刷新），已提交进仓库，不重新爬也有真实数据可跑。`data/latest_enriched.jsonl` 是同一批岗位跑完 LLM 分析的结果（学历、专业要求、带评分的技能标签、岗位族分类），网站和匹配开箱即用，零 API 花费。
 
