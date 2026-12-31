@@ -144,6 +144,14 @@ findjobs --breezy --breezy-companies lufco,simera-sense --breezy-max 100
 python -m findjobs.breezy_source -c lufco -m 50
 ```
 
+A twenty-first bundled source, **FreshRemoteRoles**, reads the key-less public API at `https://freshremoteroles.com/api/v1/jobs?include=description`. Every listing is verified fully remote; responses include plain-text descriptions and a `next` link that must be followed as returned (pages can be shorter than 100 because of a 192 KiB data budget), plus `next_description` parts that are appended without separators until complete. The adapter retries 429/503 with `Retry-After`, restarts once on HTTP 409 or snapshot changes, rejects off-site links, uses the returned `url` as both `source_url` and `apply_url`, and accepts one optional filter (`country`, `region`, `direction`, `technology`, or `worldwide`). It defaults to 2 s between requests to stay within the 30 requests/minute limit and is off by default:
+
+```bash
+findjobs --freshremote --freshremote-country DE --freshremote-max 100
+findjobs --freshremote --freshremote-worldwide --freshremote-max 100
+python -m findjobs.freshremote_source --country DE -m 50
+```
+
 ### Job data sources
 
 The crawler registry only lists adapters verified live (`--list`), all fetched through the public job APIs that each careers site serves to job seekers. No login, no key, no page scraping behind a wall.
@@ -177,6 +185,7 @@ Last full verification 2026-10-13 (`python scripts/verify_crawlers_v2.py` reruns
 | Hacker News Who is hiring? | `hn.algolia.com/api/v1/search_by_date` and `/items/{thread_id}` | key-less monthly `Ask HN: Who is hiring?` thread via Algolia public API; top-level comments parsed as `Company \| Role \| Location` headers with plain-text descriptions, first external http(s) apply link, HN comment permalink in `source_url`, remote/hybrid/onsite flags and publish time. Opt in with `--hackernews` (plus `--hackernews-thread`, `--hackernews-max`); verified live 2026-12-25 on the December 2026 thread with 5 parsed comments |
 | Personio | `{company}.jobs.personio.de/xml` | key-less public XML job feed (one call per company subdomain); id, company, office/additional offices, department, title, combined HTML description cleaned to text, employment type, schedule, seniority, occupation, creation time, apply URL, optional experience and comma-separated keywords. Opt in with `--personio` (plus `--personio-companies`, `--personio-language`, `--personio-max`); verified live 2026-12-30 with 68 positions on personio |
 | Breezy HR board | `{company}.breezy.hr/json` | key-less public JSON list (one call per company subdomain); id, title, URL, publish time, employment type, department, locations with remote flag, optional salary text, company name/logo/slug; list feed has no description. Opt in with `--breezy` (plus `--breezy-companies`, `--breezy-max`); verified live 2026-12-30 with 30 postings on lufco and 15 on simera-sense |
+| FreshRemoteRoles | `freshremoteroles.com/api/v1/jobs` | key-less public fully-remote jobs API; paginated by returned `next` (short pages possible), plain-text description parts via `next_description`, `next` and `snapshot` must be followed unchanged; `url` used as `source_url`. Opt in with `--freshremote` (plus one of `--freshremote-country/region/direction/technology/worldwide`, `--freshremote-max`); verified live 2027-01-01 page 1 returned 42 rows out of 9,115 total with a next link |
 
 `data/latest_jobs.json` holds the latest snapshot: 1,180 postings across these four (refreshed 2026-09-24), committed so the pipeline has real data to chew on without a fresh crawl. `data/latest_enriched.jsonl` is the same set after LLM analysis (degree, major requirement, scored skill tags, job family), so the site and the matcher work out of the box with zero API spend.
 

@@ -598,6 +598,38 @@ class BreezyJobSource:
         ).fetch()
 
 
+class FreshRemoteRolesJobSource:
+    """FreshRemoteRoles 全远程岗位公开 API（免 key，进程内调用）。"""
+
+    name = 'freshremote'
+
+    def __init__(self, options: Optional[Dict[str, Any]] = None, root: Optional[Path] = None):
+        self.options = dict(options or {})
+        self.root = Path(root) if root else ROOT_DIR
+
+    def fetch(self) -> List[Dict[str, Any]]:
+        from findjobs.freshremote_source import FreshRemoteRolesSource
+
+        options = self.options
+        limit = options.get('max_jobs')
+        if limit is None:
+            limit = 300
+        logger.info(
+            f"freshremote 源: country={options.get('country') or '-'} "
+            f"region={options.get('region') or '-'} direction={options.get('direction') or '-'} "
+            f"technology={options.get('technology') or '-'} "
+            f"worldwide={bool(options.get('worldwide'))} max={limit}"
+        )
+        return FreshRemoteRolesSource(
+            max_jobs=limit,
+            country=options.get('country') or '',
+            region=options.get('region') or '',
+            direction=options.get('direction') or '',
+            technology=options.get('technology') or '',
+            worldwide=bool(options.get('worldwide')),
+        ).fetch()
+
+
 def job_key(job: Dict[str, Any]) -> str:
     """稳定身份键：`公司|job_id`（无 job_id 时 `公司|标题|地点`）。
 
@@ -644,8 +676,9 @@ def default_sources(
     hackernews: Optional[Dict[str, Any]] = None,
     personio: Optional[Dict[str, Any]] = None,
     breezy: Optional[Dict[str, Any]] = None,
+    freshremote: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
-    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan/arbeitnow/himalayas/remoteok/jobicy/weworkremotely/workingnomads/landingjobs/recruitee/jobspresso/workable/hackernews/personio/breezy 时追加聚合源。"""
+    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan/arbeitnow/himalayas/remoteok/jobicy/weworkremotely/workingnomads/landingjobs/recruitee/jobspresso/workable/hackernews/personio/breezy/freshremote 时追加聚合源。"""
     sources: List[JobSource] = [CompanyCrawlerSource(companies, root=root)]
     if freehire:
         sources.append(FreehireApiSource(freehire, root=root))
@@ -687,6 +720,8 @@ def default_sources(
         sources.append(PersonioJobSource(personio, root=root))
     if breezy:
         sources.append(BreezyJobSource(breezy, root=root))
+    if freshremote:
+        sources.append(FreshRemoteRolesJobSource(freshremote, root=root))
     return sources
 
 
@@ -721,6 +756,7 @@ def all_sources(
     hackernews: Optional[Dict[str, Any]] = None,
     personio: Optional[Dict[str, Any]] = None,
     breezy: Optional[Dict[str, Any]] = None,
+    freshremote: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
     """默认注册表 + 用户注册的所有源。"""
     return default_sources(
@@ -731,5 +767,5 @@ def all_sources(
         jobicy=jobicy, weworkremotely=weworkremotely,
         workingnomads=workingnomads, landingjobs=landingjobs, recruitee=recruitee,
         jobspresso=jobspresso, workable=workable, hackernews=hackernews,
-        personio=personio, breezy=breezy, root=root
+        personio=personio, breezy=breezy, freshremote=freshremote, root=root
     ) + list(_registered)
