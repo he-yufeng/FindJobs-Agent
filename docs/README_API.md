@@ -32,6 +32,7 @@ python -m findjobs.api_server
 | POST | `/api/interview/<session_id>/message` | 发送回答，按阶段返回评分与下一题 |
 | GET | `/api/interview` | 全部面试会话索引（按开始时间倒序，不含消息正文） |
 | GET | `/api/interview/<session_id>` | 单个会话的元数据与消息列表 |
+| GET | `/api/interview/<session_id>/report.md` | 下载单场面试的 Markdown 报告：逐题评分、点评、亮点、改进建议与综合反馈 |
 | GET | `/api/applications` | 投递看板：每个被跟踪岗位的当前状态；`?due=overdue` 只看已逾期岗位，`?due=today` 只看今天到期的岗位 |
 | PUT | `/api/applications/<job_id>` | 标记或更新投递状态，请求体 `{"status": "...", "note": "...", "follow_up_at": "YYYY-MM-DD"}`；`follow_up_at` 可省略或设为 `null`；状态、备注或跟进日期实际变化时追加历史记录 |
 | GET | `/api/applications/<job_id>/history` | 该岗位的状态历史，最新记录在前；未知岗位返回 404 |
@@ -84,6 +85,10 @@ python -m findjobs.api_server
 - `greeting` 阶段：返回过渡话术并给出第 1 题，会话进入 `phase=qa`
 - `qa` 阶段：对上一题评分并给出下一题，`evaluation` 带 `score` / `feedback` / `strengths` / `improvements`
 - `qa_count` 达到上限（默认 5）后进入 `summary`，返回 `final_feedback` 与 `average_score`。最终反馈会按真实问答顺序配对全部问题与回答，平均分包含最后一次回答；`average_score` 与 `final_feedback` 同时写入 `interview_sessions`，可在会话列表与详情中读取。旧数据库首次打开时自动补列，历史会话保持空值。
+
+### 面试报告导出
+
+`GET /api/interview/<session_id>/report.md` 返回 `text/markdown; charset=utf-8` 附件，包含会话元数据、目标岗位与简历信息、开场与自我介绍、按真实问答顺序配对的逐题评分（点评、亮点、改进建议）、平均分和综合反馈。未完成或缺少评分字段的历史会话仍可导出，缺失项显示为进行中、未评分或暂无；不会修改数据库。未知会话返回 404。
 
 ## 前端接入
 
