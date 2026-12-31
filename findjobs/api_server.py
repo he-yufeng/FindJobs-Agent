@@ -673,6 +673,26 @@ def get_interview_session(session_id: str):
     }), 200
 
 
+@app.route('/api/interview/<session_id>/report.md', methods=['GET'])
+def export_interview_report(session_id: str):
+    """导出单场模拟面试的 Markdown 报告，含逐题评分与综合反馈"""
+    from .interview_report import interview_report_filename, render_interview_report
+
+    db_path = _db_path()
+    session = storage.load_interview_session(db_path, session_id)
+    if session is None:
+        return jsonify({'error': 'Session not found'}), 404
+    resume = storage.load_resume(db_path, session['resume_id']) if session.get('resume_id') else None
+    job = _load_job_for_interview(db_path, session.get('job_id'))
+    content = render_interview_report(session, job=job, resume=resume)
+    filename = interview_report_filename(session, job)
+    return Response(
+        content,
+        content_type='text/markdown; charset=utf-8',
+        headers={'Content-Disposition': f'attachment; filename="{filename}"'},
+    )
+
+
 def _interview_session_payload(session: dict) -> dict:
     return {
         'id': session['id'],
