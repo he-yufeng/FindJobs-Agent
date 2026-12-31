@@ -84,12 +84,12 @@ def _export_full_csv() -> None:
         logger.warning(f"   - 回写全量 CSV 失败（不影响 jobs.db）: {exc}")
 
 
-def step1_crawl_jobs(companies: Optional[List[str]] = None, freehire: Optional[Dict[str, Any]] = None, remotive: Optional[Dict[str, Any]] = None, ashby: Optional[Dict[str, Any]] = None, sources: Optional[List] = None, incremental: bool = False, greenhouse: Optional[Dict[str, Any]] = None, lever: Optional[Dict[str, Any]] = None, smartrecruiters: Optional[Dict[str, Any]] = None, meituan: Optional[Dict[str, Any]] = None, arbeitnow: Optional[Dict[str, Any]] = None, himalayas: Optional[Dict[str, Any]] = None, remoteok: Optional[Dict[str, Any]] = None, jobicy: Optional[Dict[str, Any]] = None, weworkremotely: Optional[Dict[str, Any]] = None, workingnomads: Optional[Dict[str, Any]] = None, landingjobs: Optional[Dict[str, Any]] = None, recruitee: Optional[Dict[str, Any]] = None, jobspresso: Optional[Dict[str, Any]] = None, workable: Optional[Dict[str, Any]] = None, hackernews: Optional[Dict[str, Any]] = None, personio: Optional[Dict[str, Any]] = None, breezy: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+def step1_crawl_jobs(companies: Optional[List[str]] = None, freehire: Optional[Dict[str, Any]] = None, remotive: Optional[Dict[str, Any]] = None, ashby: Optional[Dict[str, Any]] = None, sources: Optional[List] = None, incremental: bool = False, greenhouse: Optional[Dict[str, Any]] = None, lever: Optional[Dict[str, Any]] = None, smartrecruiters: Optional[Dict[str, Any]] = None, meituan: Optional[Dict[str, Any]] = None, arbeitnow: Optional[Dict[str, Any]] = None, himalayas: Optional[Dict[str, Any]] = None, remoteok: Optional[Dict[str, Any]] = None, jobicy: Optional[Dict[str, Any]] = None, weworkremotely: Optional[Dict[str, Any]] = None, workingnomads: Optional[Dict[str, Any]] = None, landingjobs: Optional[Dict[str, Any]] = None, recruitee: Optional[Dict[str, Any]] = None, jobspresso: Optional[Dict[str, Any]] = None, workable: Optional[Dict[str, Any]] = None, hackernews: Optional[Dict[str, Any]] = None, personio: Optional[Dict[str, Any]] = None, breezy: Optional[Dict[str, Any]] = None, thejobsapi: int = 0) -> Dict[str, Any]:
     """
     步骤1: 爬取原始岗位数据
 
     数据源走 JobSource 注册表（findjobs/job_source.py）：默认公司爬虫组，
-    配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan/arbeitnow/himalayas/remoteok/jobicy/weworkremotely/workingnomads/landingjobs/recruitee/jobspresso/workable/hackernews/personio/breezy 时追加聚合源；传 sources 可整体替换（用户自定义源）。
+    配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan/arbeitnow/himalayas/remoteok/jobicy/weworkremotely/workingnomads/landingjobs/recruitee/jobspresso/workable/hackernews/personio/breezy/thejobsapi 时追加聚合源；传 sources 可整体替换（用户自定义源）。
 
     incremental=True 时按 jobs.db 的已见账本过滤：每个源拉到的岗位里，
     之前爬过的不再进入后续分析（也不重复占 LLM 预算），只把新岗位写进
@@ -108,7 +108,7 @@ def step1_crawl_jobs(companies: Optional[List[str]] = None, freehire: Optional[D
         jobicy=jobicy, weworkremotely=weworkremotely,
         workingnomads=workingnomads, landingjobs=landingjobs, recruitee=recruitee,
         jobspresso=jobspresso, workable=workable, hackernews=hackernews,
-        personio=personio, breezy=breezy, root=ROOT_DIR
+        personio=personio, breezy=breezy, thejobsapi=thejobsapi, root=ROOT_DIR
     )
 
     db_path = _db_path()
@@ -555,6 +555,8 @@ def main():
                         help='Breezy HR 公司 subdomain，逗号分隔（默认 lufco,simera-sense）')
     parser.add_argument('--breezy-max', type=int, default=300,
                         help='Breezy HR 源最大岗位数')
+    parser.add_argument('--thejobsapi', type=int, nargs='?', const=100, default=0, metavar='LIMIT',
+                        help='同时读取 The Jobs API 美国岗位（免 key，默认关闭，启用时默认 100，最多 500）')
     parser.add_argument('--incremental', action='store_true',
                         help='增量爬取：jobs.db 已见账本里的岗位不再进入分析和 LLM 预算，'
                              '支持早停的源会提前收工；默认仍全量爬取')
@@ -693,7 +695,7 @@ def main():
                          workingnomads=workingnomads_opts, landingjobs=landingjobs_opts,
                          recruitee=recruitee_opts, jobspresso=jobspresso_opts,
                          workable=workable_opts, hackernews=hackernews_opts,
-                         personio=personio_opts, breezy=breezy_opts,
+                         personio=personio_opts, breezy=breezy_opts, thejobsapi=args.thejobsapi,
                          incremental=args.incremental)
     else:
         # 完整流程
@@ -706,7 +708,7 @@ def main():
                                    workingnomads=workingnomads_opts, landingjobs=landingjobs_opts,
                                    recruitee=recruitee_opts, jobspresso=jobspresso_opts,
                                    workable=workable_opts, hackernews=hackernews_opts,
-                                   personio=personio_opts, breezy=breezy_opts,
+                                   personio=personio_opts, breezy=breezy_opts, thejobsapi=args.thejobsapi,
                                    incremental=args.incremental)
         if result1['success'] and args.incremental and result1.get('count') == 0:
             logger.info("没有新岗位，跳过分析和导出（jobs.db 未变化）")

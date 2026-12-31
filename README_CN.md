@@ -141,6 +141,8 @@ findjobs --analyze-only --max-jobs 50                           # 仅分析（�
 
 **数据源可插拔**。爬虫、第三方招聘 API、本地 JSON 文件统一走 `JobSource` 接口（`findjobs/job_source.py`）：实现 `name` + `fetch()` 返回统一 schema 的岗位字典，再调用 `register_source(...)` 挂上即可。pipeline 遍历注册表、跨源去重，`pipeline.step1_crawl_jobs(sources=[...])` 也接受整体替换的自定义源列表。
 
+运行流水线时加上 `--thejobsapi`，可从 The [Jobs API](https://thejobsapi.com/) 每日更新的免费数据源读取最多 100 条美国岗位。使用 `--thejobsapi 500` 最多读取五页。默认关闭，无需 API 密钥，不替换现有数据源。
+
 ## API 接口
 
 | 接口 | 方法 | 说明 |
