@@ -144,6 +144,14 @@ findjobs --breezy --breezy-companies lufco,simera-sense --breezy-max 100
 python -m findjobs.breezy_source -c lufco -m 50
 ```
 
+第二十一个内置源 **FreshRemoteRoles** 读取免 key 的公开 API `https://freshremoteroles.com/api/v1/jobs?include=description`。所有岗位均经过全远程核验；响应自带纯文本描述和必须原样跟随的 `next` 链接（受 192 KiB 数据预算影响，单页可能少于 100 条），描述过长时通过 `next_description` 分段返回，需按顺序无分隔拼接完整。适配器按 `Retry-After` 重试 429/503，遇到 HTTP 409 或 snapshot 变化会从头重试一次，拒绝站点外链接，使用 API 返回的 `url` 作为 `source_url` 与 `apply_url`，并支持单个可选筛选（`country`、`region`、`direction`、`technology` 或 `worldwide`）。默认每次请求间隔 2 秒以遵守每分钟 30 次限流，默认关闭：
+
+```bash
+findjobs --freshremote --freshremote-country DE --freshremote-max 100
+findjobs --freshremote --freshremote-worldwide --freshremote-max 100
+python -m findjobs.freshremote_source --country DE -m 50
+```
+
 ### 岗位数据来源
 
 爬虫注册表只收实测存活的适配器（`--list` 可查），全部走各家招聘官网面向求职者的公开职位 API，不需要登录、不需要 key、不绕反爬。
@@ -177,6 +185,7 @@ python -m findjobs.breezy_source -c lufco -m 50
 | Hacker News Who is hiring? | `hn.algolia.com/api/v1/search_by_date` 与 `/items/{thread_id}` | 免 key 的 Algolia 公开 API，读取每月 `Ask HN: Who is hiring?` 线程；顶层评论按 `Company \| Role \| Location` 解析，描述清为纯文本，第一个外部 http(s) 链接作为申请链接，`source_url` 保留 HN 评论链接，带 remote/hybrid/onsite 标记与发布时间。`--hackernews` 开启并配 `--hackernews-thread`、`--hackernews-max`；2026-12-25 在 2026 年 12 月线程实测解析 5 条评论 |
 | Personio | `{company}.jobs.personio.de/xml` | 免 key 公开 XML 岗位 feed（按公司 subdomain 一次调用）；自带 id、公司、办公室/其他办公室、部门、标题、清洗为纯文本的合并 HTML 描述、雇佣类型、工时安排、资历、职能、创建时间、申请链接、可选经验要求与逗号分隔关键词。`--personio` 开启并配 `--personio-companies`、`--personio-language`、`--personio-max`；2026-12-30 实测 personio 有 68 条岗位 |
 | Breezy HR 招聘板 | `{company}.breezy.hr/json` | 免 key 公开 JSON 列表（按公司 subdomain 一次调用）；自带 id、标题、链接、发布时间、雇佣类型、部门、地点及远程标记、可选薪资文本、公司名称/logo/slug；列表 feed 不含岗位正文。`--breezy` 开启并配 `--breezy-companies`、`--breezy-max`；2026-12-30 实测 lufco 30 条、simera-sense 15 条 |
+| FreshRemoteRoles | `freshremoteroles.com/api/v1/jobs` | 免 key 公开全远程岗位 API；按返回的 `next` 分页（可能短页），纯文本描述通过 `next_description` 分段补齐，`next` 与 `snapshot` 原样跟随；`url` 作为 `source_url`。`--freshremote` 开启并配单个筛选（`--freshremote-country/region/direction/technology/worldwide`）与 `--freshremote-max`；2027-01-01 实测首页 42 条、总计 9,115 条且有下一页 |
 
 `data/latest_jobs.json` 是最近一次抓取的快照，共 1,180 条岗位（以上 4 家，2026-09-24 刷新），已提交进仓库，不重新爬也有真实数据可跑。`data/latest_enriched.jsonl` 是同一批岗位跑完 LLM 分析的结果（学历、专业要求、带评分的技能标签、岗位族分类），网站和匹配开箱即用，零 API 花费。
 

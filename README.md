@@ -137,7 +137,7 @@ findjobs --analyze-only --max-jobs 50                           # analyze only (
 
 ### Job sources
 
-Bundled adapters cover company career sites (Tencent, ByteDance, NetEase, Amazon, DJI, Ctrip), key-less boards (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Personio, Breezy HR, Meituan), and remote feeds (Remotive, freehire, Himalayas, Remote OK, Jobicy, We Work Remotely, Working Nomads, Landing.jobs, Jobspresso, Arbeitnow, Workable, Hacker News). Each is opt-in with a `--<name>` flag and needs no API key; `--list` shows the verified entries. See [docs/SOURCES.md](docs/SOURCES.md) for full flags, endpoints, and live-verification notes.
+Bundled adapters cover company career sites (Tencent, ByteDance, NetEase, Amazon, DJI, Ctrip), key-less boards (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Personio, Breezy HR, Meituan), and remote feeds (Remotive, freehire, Himalayas, Remote OK, Jobicy, We Work Remotely, Working Nomads, Landing.jobs, Jobspresso, Arbeitnow, Workable, Hacker News, FreshRemoteRoles). Each is opt-in with a `--<name>` flag and needs no API key; `--list` shows the verified entries. See [docs/SOURCES.md](docs/SOURCES.md) for full flags, endpoints, and live-verification notes.
 
 **Pluggable job sources.** Crawlers, third-party APIs, and local JSON files share one `JobSource` interface (`findjobs/job_source.py`): implement `name` + `fetch()` returning canonical job dicts, then call `register_source(...)`. The pipeline walks the registry, dedupes across sources, and `pipeline.step1_crawl_jobs(sources=[...])` accepts a custom replacement list.
 
