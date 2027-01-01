@@ -50,7 +50,7 @@ cd FrontEnd && npm install && npm run dev   # 前端 :5173
 - **简历解析与匹配** — 解析 PDF/Word 简历、给技能打分，算出不区分大小写的岗位-简历匹配度。
 - **技能缺口与匹配明细**：`/api/jobs/match` 除每个岗位的 `matched_skills` 和 `missing_skills` 外，还会返回按缺口出现频次排序的 `top_skill_gaps`（最多 10 项）。岗位页用绿色标出已匹配技能、黄色标出待补齐技能，每张卡片显示已匹配和待补齐数量，并在列表上方汇总当前岗位里最常出现的技能缺口，方便求职者优先补齐。
 - **投递跟进看板**：持久保存每个岗位的状态和备注，还可记录 `YYYY-MM-DD` 格式的下次跟进日期。看板会标出已逾期和今天到期的岗位，也能按这两类筛选，不依赖外部通知服务。每次状态、备注或跟进日期实际变化都会追加一条带时间的状态历史，点击每行的历史按钮可以查看从收藏到当前状态的完整时间线；旧数据库里已有的投递记录会在首次打开时补上一条基线记录。`GET /api/applications/summary` 额外给出看板汇总：各状态数量、已逾期/今天/未来七天/未安排的跟进分布，以及最近七天的状态变更条数，方便一眼回顾整个投递漏斗。`GET /api/applications/export.csv` 把同一份看板导出为带 BOM 的 UTF-8 CSV（含岗位标题、公司、状态、备注、跟进日期和最后更新时间），表格软件可直接打开；看板标题栏提供导出入口。`POST /api/applications/import.csv` 接收同一格式的 CSV（multipart `file` 或原始请求体），先校验全部行再写入，缺失的岗位标题和公司会一并恢复，未变化的行不写历史记录；遇到非法状态、日期、缺失或重复的 job_id 会整份拒绝并返回行号错误；看板标题栏提供导入入口。`GET /api/applications/calendar.ics` 把所有设置了下一次跟进日期的投递导出为全天 iCalendar 事件（描述中包含状态和备注），使用 CRLF 换行并遵循 RFC 5545 的转义与折行规则；看板标题栏也提供 `.ics` 下载入口。
-- **AI 模拟面试**：基于任意岗位 JD 生成针对性问题，多轮对话面试并实时反馈。会话保存在 SQLite 中；完成面试后会保存全部回答的平均分和最终反馈报告，历史记录直接显示平均分，API 重启后仍能恢复目标岗位上下文。面试页会列出当前岗位的历史记录，可查看已完成面试的完整对话、继续未结束的面试，并在进入反馈报告或提前结束时把会话标记为已完成。`GET /api/interview/<id>/report.md` 可下载 Markdown 面试报告，包含逐题评分、点评、亮点、改进建议和综合反馈。
+- **AI 模拟面试**：基于任意岗位 JD 生成针对性问题，多轮对话面试并实时反馈。会话保存在 SQLite 中；完成面试后会保存全部回答的平均分和最终反馈报告，历史记录直接显示平均分，API 重启后仍能恢复目标岗位上下文。面试页会列出当前岗位的历史记录，可查看已完成面试的完整对话、继续未结束的面试，并在进入反馈报告或提前结束时把会话标记为已完成。`GET /api/interview/<id>/report.md` 可下载 Markdown 面试报告，包含逐题评分、点评、亮点、改进建议和综合反馈；`GET /api/interview/<id>/report.json` 返回同一份已保存事实的结构化 JSON 附件。
 - **语音模拟面试** — 面试室可单条朗读面试官回复，也可开启自动朗读；输入框旁的麦克风按钮用浏览器语音识别把回答填入文本框，确认后再发送。功能基于浏览器原生语音合成与识别 API，不支持时会禁用按钮并给出说明，权限和麦克风错误在输入框下方提示，面试接口与记录流程保持不变。可用性和麦克风授权取决于浏览器，Chrome 和 Edge 双向支持较完整，前端不需要额外 Key 或后端服务。
 - **Demo 模式**：运行 `python -m findjobs.api_server --demo`（或设 `FINDJOBS_DEMO=1`）即可离线跑通整个应用，内置示例岗位、示例简历、确定性桩 LLM 都备好了，不需要付费 Key。Demo 只读写 `jobs.demo.db`，live 运行留在 `jobs.db`，也可用 `FINDJOBS_DB` 或 `--db` 显式指定路径。
 - **SQLite 持久化** — 分析结果写入本地 `jobs.db`，首次启动自动迁移已有的 CSV 数据，数据库为空时回退原 CSV/JSON 路径。上传的简历和模拟面试记录也存在同一个库里，重启 API 服务不再丢失。Demo 模式使用独立的 `jobs.demo.db`，示例数据不会混进正式数据库。
@@ -157,6 +157,7 @@ findjobs --analyze-only --max-jobs 50                           # 仅分析（�
 | `/api/interview` | GET | 面试会话索引，按开始时间倒序，含 `average_score` 与 `final_feedback` |
 | `/api/interview/<id>` | GET | 单个会话详情，含完整消息、结束状态、`average_score` 与 `final_feedback` |
 | `/api/interview/<id>/report.md` | GET | 下载 Markdown 面试报告，含逐题评分、点评、亮点、改进建议与综合反馈 |
+| `/api/interview/<id>/report.json` | GET | 下载同一份已保存报告的结构化 JSON，便于脚本和下游工具使用 |
 | `/api/applications` | GET | 投递看板：每个被跟踪岗位的当前状态 |
 | `/api/applications/summary` | GET | 看板汇总：各状态数量、跟进日期分布与最近七天的状态变更数 |
 | `/api/applications/export.csv` | GET | 导出投递看板为 UTF-8 CSV（带 BOM），含岗位标题、公司、状态、备注、跟进日期与最后更新时间 |

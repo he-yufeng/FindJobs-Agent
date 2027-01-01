@@ -30,7 +30,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 
 FRESHREMOTE_BASE_URL = 'https://freshremoteroles.com'
 FRESHREMOTE_UA = (
-    'FindJobs-Agent/1.36.0 (+https://github.com/he-yufeng/FindJobs-Agent)'
+    'FindJobs-Agent/1.37.0 (+https://github.com/he-yufeng/FindJobs-Agent)'
 )
 FRESHREMOTE_MAX_PAGES = 500
 FRESHREMOTE_MAX_DESCRIPTION_PARTS = 64

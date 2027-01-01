@@ -693,6 +693,24 @@ def export_interview_report(session_id: str):
     )
 
 
+@app.route('/api/interview/<session_id>/report.json', methods=['GET'])
+def export_interview_report_json(session_id: str):
+    """导出单场模拟面试的结构化 JSON 报告"""
+    from .interview_report import build_interview_report_data, interview_report_filename
+
+    db_path = _db_path()
+    session = storage.load_interview_session(db_path, session_id)
+    if session is None:
+        return jsonify({'error': 'Session not found'}), 404
+    resume = storage.load_resume(db_path, session['resume_id']) if session.get('resume_id') else None
+    job = _load_job_for_interview(db_path, session.get('job_id'))
+    payload = build_interview_report_data(session, job=job, resume=resume)
+    filename = interview_report_filename(session, job).removesuffix('.md') + '.json'
+    response = jsonify(payload)
+    response.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return response
+
+
 def _interview_session_payload(session: dict) -> dict:
     return {
         'id': session['id'],
