@@ -152,6 +152,14 @@ findjobs --freshremote --freshremote-worldwide --freshremote-max 100
 python -m findjobs.freshremote_source --country DE -m 50
 ```
 
+第二十二个内置源 **Workday** 读取 Workday 托管招聘站的免 key 公开 CXS API。站点用 `tenant/wdN/site` 或完整 `https://{tenant}.{wd}.myworkdayjobs.com/{site}` URL 标识；列表接口按每页最多 20 条 offset 分页，返回标题、地点、相对发布时间、职位编号和 `externalPath`。适配器逐岗请求详情以补齐完整 HTML 描述、工时类型、远程类型、起始日期和规范申请链接，把职位编号映射为 `WORKDAY_<tenant>_<id>`，单个详情失败时保留列表字段。它按 `Retry-After` 重试 429/5xx，跳过无效配置和失败站点，默认关闭：
+
+```bash
+findjobs --workday --workday-companies salesforce/wd12/External_Career_Site --workday-max 50
+findjobs --workday --workday-companies https://capitalone.wd12.myworkdayjobs.com/Capital_One --workday-max 20
+python -m findjobs.workday_source -c salesforce/wd12/External_Career_Site -m 5 --no-details
+```
+
 ### 岗位数据来源
 
 爬虫注册表只收实测存活的适配器（`--list` 可查），全部走各家招聘官网面向求职者的公开职位 API，不需要登录、不需要 key、不绕反爬。
@@ -186,6 +194,7 @@ python -m findjobs.freshremote_source --country DE -m 50
 | Personio | `{company}.jobs.personio.de/xml` | 免 key 公开 XML 岗位 feed（按公司 subdomain 一次调用）；自带 id、公司、办公室/其他办公室、部门、标题、清洗为纯文本的合并 HTML 描述、雇佣类型、工时安排、资历、职能、创建时间、申请链接、可选经验要求与逗号分隔关键词。`--personio` 开启并配 `--personio-companies`、`--personio-language`、`--personio-max`；2026-12-30 实测 personio 有 68 条岗位 |
 | Breezy HR 招聘板 | `{company}.breezy.hr/json` | 免 key 公开 JSON 列表（按公司 subdomain 一次调用）；自带 id、标题、链接、发布时间、雇佣类型、部门、地点及远程标记、可选薪资文本、公司名称/logo/slug；列表 feed 不含岗位正文。`--breezy` 开启并配 `--breezy-companies`、`--breezy-max`；2026-12-30 实测 lufco 30 条、simera-sense 15 条 |
 | FreshRemoteRoles | `freshremoteroles.com/api/v1/jobs` | 免 key 公开全远程岗位 API；按返回的 `next` 分页（可能短页），纯文本描述通过 `next_description` 分段补齐，`next` 与 `snapshot` 原样跟随；`url` 作为 `source_url`。`--freshremote` 开启并配单个筛选（`--freshremote-country/region/direction/technology/worldwide`）与 `--freshremote-max`；2027-01-01 实测首页 42 条、总计 9,115 条且有下一页 |
+| Workday | `{tenant}.wdN.myworkdayjobs.com/wday/cxs/{tenant}/{site}/jobs` | 免 key 公开 CXS 列表加分页逐岗详情；支持 `tenant/wdN/site` 或完整招聘页 URL，每页 20 条 offset 分页，返回标题、地点、相对发布时间、职位编号、清洗为纯文本的 HTML 描述、工时类型、远程类型、起始日期和规范申请链接。`--workday` 开启并配 `--workday-companies`、`--workday-search`、`--workday-max`、`--workday-no-details`；2027-01-01 实测 Salesforce 1,101 条（补全 3 条详情）、Capital One 1,932 条 |
 
 `data/latest_jobs.json` 是最近一次抓取的快照，共 1,180 条岗位（以上 4 家，2026-09-24 刷新），已提交进仓库，不重新爬也有真实数据可跑。`data/latest_enriched.jsonl` 是同一批岗位跑完 LLM 分析的结果（学历、专业要求、带评分的技能标签、岗位族分类），网站和匹配开箱即用，零 API 花费。
 

@@ -152,6 +152,14 @@ findjobs --freshremote --freshremote-worldwide --freshremote-max 100
 python -m findjobs.freshremote_source --country DE -m 50
 ```
 
+A twenty-second bundled source, **Workday**, reads the key-less public CXS API used by Workday-hosted careers sites. A site is identified by `tenant/wdN/site` (or a full `https://{tenant}.{wd}.myworkdayjobs.com/{site}` URL); the list endpoint is paginated in pages of up to 20 and exposes the title, location, relative posted age, requisition id and `externalPath`. The adapter fetches each posting's detail for the full HTML description, time type, remote type, start date and canonical apply URL, maps requisition ids to `WORKDAY_<tenant>_<id>` ids, and degrades to the list fields if one detail request fails. It retries 429/5xx with `Retry-After`, skips invalid specs and failing sites, and is off by default:
+
+```bash
+findjobs --workday --workday-companies salesforce/wd12/External_Career_Site --workday-max 50
+findjobs --workday --workday-companies https://capitalone.wd12.myworkdayjobs.com/Capital_One --workday-max 20
+python -m findjobs.workday_source -c salesforce/wd12/External_Career_Site -m 5 --no-details
+```
+
 ### Job data sources
 
 The crawler registry only lists adapters verified live (`--list`), all fetched through the public job APIs that each careers site serves to job seekers. No login, no key, no page scraping behind a wall.
@@ -186,6 +194,7 @@ Last full verification 2026-10-13 (`python scripts/verify_crawlers_v2.py` reruns
 | Personio | `{company}.jobs.personio.de/xml` | key-less public XML job feed (one call per company subdomain); id, company, office/additional offices, department, title, combined HTML description cleaned to text, employment type, schedule, seniority, occupation, creation time, apply URL, optional experience and comma-separated keywords. Opt in with `--personio` (plus `--personio-companies`, `--personio-language`, `--personio-max`); verified live 2026-12-30 with 68 positions on personio |
 | Breezy HR board | `{company}.breezy.hr/json` | key-less public JSON list (one call per company subdomain); id, title, URL, publish time, employment type, department, locations with remote flag, optional salary text, company name/logo/slug; list feed has no description. Opt in with `--breezy` (plus `--breezy-companies`, `--breezy-max`); verified live 2026-12-30 with 30 postings on lufco and 15 on simera-sense |
 | FreshRemoteRoles | `freshremoteroles.com/api/v1/jobs` | key-less public fully-remote jobs API; paginated by returned `next` (short pages possible), plain-text description parts via `next_description`, `next` and `snapshot` must be followed unchanged; `url` used as `source_url`. Opt in with `--freshremote` (plus one of `--freshremote-country/region/direction/technology/worldwide`, `--freshremote-max`); verified live 2027-01-01 page 1 returned 42 rows out of 9,115 total with a next link |
+| Workday | `{tenant}.wdN.myworkdayjobs.com/wday/cxs/{tenant}/{site}/jobs` | key-less public CXS list plus per-posting detail; tenant/wdN/site or full careers URL, 20-row offset pagination, title, location, relative posted age, requisition id, HTML description cleaned to text, time type, remote type, start date and canonical URL. Opt in with `--workday` (plus `--workday-companies`, `--workday-search`, `--workday-max`, `--workday-no-details`); verified live 2027-01-01 Salesforce returned 1,101 postings (3 hydrated) and Capital One 1,932 |
 
 `data/latest_jobs.json` holds the latest snapshot: 1,180 postings across these four (refreshed 2026-09-24), committed so the pipeline has real data to chew on without a fresh crawl. `data/latest_enriched.jsonl` is the same set after LLM analysis (degree, major requirement, scored skill tags, job family), so the site and the matcher work out of the box with zero API spend.
 
