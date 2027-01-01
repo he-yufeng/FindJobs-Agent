@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 from findjobs import storage
-from findjobs.interview_report import interview_report_filename, render_interview_report
+from findjobs.interview_report import (
+    build_interview_report_data,
+    interview_report_filename,
+    render_interview_report,
+)
 
 
 def _msg(role, content, *, question=None, evaluation=None):
@@ -117,6 +121,63 @@ def test_report_handles_active_and_legacy_sessions_without_scores():
     assert "**评分：** 未评分" in report
 
 
+def test_report_data_contains_structured_questions_and_scores():
+    report = build_interview_report_data(
+        _completed_session(),
+        job={"title": "Backend Engineer", "company": "Acme"},
+        resume={"file_name": "ada.pdf"},
+    )
+
+    assert report["id"] == "sess-42"
+    assert report["status"] == "completed"
+    assert report["job"] == {"id": "job-1", "title": "Backend Engineer", "company": "Acme"}
+    assert report["resume"] == {"id": "resume-1", "file_name": "ada.pdf"}
+    assert report["qa_count"] == 2 and report["max_qa"] == 2
+    assert report["average_score"] == 4.5
+    assert report["final_feedback"] == "整体不错，继续练习系统设计。"
+    assert report["intro"] == [
+        {"role": "assistant", "content": "欢迎参加模拟面试，请先做自我介绍。"},
+        {"role": "user", "content": "我叫 Ada，五年后端经验。"},
+    ]
+    assert len(report["questions"]) == 2
+    assert report["questions"][0]["question"] == "什么是 GIL？"
+    assert report["questions"][0]["answer"] == "GIL 是 CPython 的全局解释器锁。"
+    assert report["questions"][0]["evaluation"] == {
+        "score": 4,
+        "feedback": "回答清楚。",
+        "strengths": ["概念准确"],
+        "improvements": ["补充适用场景"],
+    }
+    assert report["questions"][1]["evaluation"] == {
+        "score": 5,
+        "feedback": "答得很完整。",
+        "strengths": ["边界清楚", "例子具体"],
+        "improvements": [],
+    }
+
+
+def test_report_data_handles_missing_scores_and_fields():
+    report = build_interview_report_data(
+        {
+            "id": "legacy",
+            "resume_id": None,
+            "job_id": "job-9",
+            "started_at": "2026-12-30T10:00:00",
+            "status": "active",
+            "messages": [
+                _msg("assistant", "Question 1:\n说说你的项目。", question="说说你的项目。"),
+                _msg("user", "做过一个分布式缓存。"),
+            ],
+        }
+    )
+
+    assert report["job"]["id"] == "job-9"
+    assert report["average_score"] is None
+    assert report["finished_at"] is None
+    assert report["intro"] == []
+    assert report["questions"][0]["evaluation"] is None
+
+
 def test_report_empty_session_is_still_markdown():
     report = render_interview_report({"id": "empty", "messages": []})
     assert "# 模拟面试报告" in report
@@ -184,6 +245,22 @@ def test_report_route_exports_saved_session_without_mutating_it(tmp_path, monkey
     assert "整体不错，继续练习系统设计。" in text
     assert storage.load_interview_session(db_path, "sess-42") == before
 
+    json_response = client.get("/api/interview/sess-42/report.json")
+    assert json_response.status_code == 200
+    assert (
+        json_response.headers["Content-Disposition"]
+        == 'attachment; filename="interview-report-Backend-Engineer-sess-42.json"'
+    )
+    payload = json_response.get_json()
+    assert payload["job"]["title"] == "Backend Engineer"
+    assert payload["resume"]["file_name"] == "ada.pdf"
+    assert payload["average_score"] == 4.5
+    assert len(payload["questions"]) == 2
+    assert storage.load_interview_session(db_path, "sess-42") == before
+
     missing = client.get("/api/interview/ghost/report.md")
     assert missing.status_code == 404
     assert missing.get_json() == {"error": "Session not found"}
+    missing_json = client.get("/api/interview/ghost/report.json")
+    assert missing_json.status_code == 404
+    assert missing_json.get_json() == {"error": "Session not found"}

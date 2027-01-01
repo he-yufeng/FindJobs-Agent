@@ -103,6 +103,62 @@ def _render_evaluation(evaluation: Any) -> List[str]:
     return lines
 
 
+def build_interview_report_data(
+    session: Dict[str, Any],
+    *,
+    job: Optional[Dict[str, Any]] = None,
+    resume: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Return the same saved interview facts as a JSON-ready dictionary."""
+    job = job or {}
+    resume = resume or {}
+    messages = [item for item in session.get("messages", []) if isinstance(item, dict)]
+    title = _text(job.get("title"))
+    company = _text(job.get("company"))
+    status = _text(session.get("status"))
+
+    def evaluation_data(value: Any) -> Optional[Dict[str, Any]]:
+        if not isinstance(value, dict):
+            return None
+        return {
+            "score": _score(value.get("score")),
+            "feedback": _text(value.get("feedback")),
+            "strengths": _words(value.get("strengths")),
+            "improvements": _words(value.get("improvements")),
+        }
+
+    intro = [
+        {"role": message.get("role"), "content": _text(message.get("content"))}
+        for message in _intro_messages(messages)
+        if _text(message.get("content"))
+    ]
+    questions = [
+        {
+            "question": pair["question"],
+            "answer": pair["answer"],
+            "evaluation": evaluation_data(pair.get("evaluation")),
+        }
+        for pair in _question_pairs(messages)
+    ]
+    return {
+        "id": _text(session.get("id")),
+        "status": status,
+        "started_at": _text(session.get("started_at")),
+        "finished_at": _text(session.get("finished_at")) or None,
+        "job": {"id": _text(session.get("job_id")), "title": title, "company": company},
+        "resume": {
+            "id": _text(session.get("resume_id")),
+            "file_name": _text(resume.get("file_name")),
+        },
+        "qa_count": session.get("qa_count", 0),
+        "max_qa": session.get("max_qa", 5),
+        "average_score": _score(session.get("average_score")),
+        "final_feedback": _text(session.get("final_feedback")),
+        "intro": intro,
+        "questions": questions,
+    }
+
+
 def render_interview_report(
     session: Dict[str, Any],
     *,

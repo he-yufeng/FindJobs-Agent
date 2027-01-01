@@ -33,6 +33,7 @@ python -m findjobs.api_server
 | GET | `/api/interview` | 全部面试会话索引（按开始时间倒序，不含消息正文） |
 | GET | `/api/interview/<session_id>` | 单个会话的元数据与消息列表 |
 | GET | `/api/interview/<session_id>/report.md` | 下载单场面试的 Markdown 报告：逐题评分、点评、亮点、改进建议与综合反馈 |
+| GET | `/api/interview/<session_id>/report.json` | 下载同一份报告的结构化 JSON：岗位、简历、开场、逐题问答与评分、平均分和综合反馈 |
 | GET | `/api/applications` | 投递看板：每个被跟踪岗位的当前状态；`?due=overdue` 只看已逾期岗位，`?due=today` 只看今天到期的岗位 |
 | PUT | `/api/applications/<job_id>` | 标记或更新投递状态，请求体 `{"status": "...", "note": "...", "follow_up_at": "YYYY-MM-DD"}`；`follow_up_at` 可省略或设为 `null`；状态、备注或跟进日期实际变化时追加历史记录 |
 | GET | `/api/applications/<job_id>/history` | 该岗位的状态历史，最新记录在前；未知岗位返回 404 |
@@ -89,6 +90,8 @@ python -m findjobs.api_server
 ### 面试报告导出
 
 `GET /api/interview/<session_id>/report.md` 返回 `text/markdown; charset=utf-8` 附件，包含会话元数据、目标岗位与简历信息、开场与自我介绍、按真实问答顺序配对的逐题评分（点评、亮点、改进建议）、平均分和综合反馈。未完成或缺少评分字段的历史会话仍可导出，缺失项显示为进行中、未评分或暂无；不会修改数据库。未知会话返回 404。
+
+`GET /api/interview/<session_id>/report.json` 返回同一份已保存面试事实的结构化 JSON 附件：`id`、`status`、起止时间、`job`、`resume`、题数、`average_score`、`final_feedback`、`intro` 和按问答顺序配对的 `questions`（每题含 `question`、`answer` 与规范化后的 `evaluation`）。未完成或缺少评分字段时保持结构化空值，不修改数据库；未知会话同样返回 404。
 
 ## 前端接入
 
