@@ -630,6 +630,40 @@ class FreshRemoteRolesJobSource:
         ).fetch()
 
 
+class WorkdayJobSource:
+    """Workday 公开招聘 API 源（免 key，一公司一站点，逐岗补详情）。"""
+
+    name = 'workday'
+
+    def __init__(self, options: Optional[Dict[str, Any]] = None, root: Optional[Path] = None):
+        self.options = dict(options or {})
+        self.root = Path(root) if root else ROOT_DIR
+
+    def fetch(self) -> List[Dict[str, Any]]:
+        from findjobs.workday_source import WorkdayApiSource
+
+        options = self.options
+        companies = options.get('companies')
+        if isinstance(companies, str):
+            companies = [c.strip() for c in companies.split(',') if c.strip()]
+        limit = options.get('max_jobs')
+        if limit is None:
+            limit = 100
+        include_details = options.get('include_details')
+        if include_details is None:
+            include_details = True
+        logger.info(
+            f"workday 源: companies={len(companies) if companies else '默认集'} "
+            f"search={options.get('search') or '-'} details={bool(include_details)} max={limit}"
+        )
+        return WorkdayApiSource(
+            companies=companies or None,
+            limit=limit,
+            search=options.get('search') or '',
+            include_details=bool(include_details),
+        ).fetch()
+
+
 def job_key(job: Dict[str, Any]) -> str:
     """稳定身份键：`公司|job_id`（无 job_id 时 `公司|标题|地点`）。
 
@@ -677,8 +711,9 @@ def default_sources(
     personio: Optional[Dict[str, Any]] = None,
     breezy: Optional[Dict[str, Any]] = None,
     freshremote: Optional[Dict[str, Any]] = None,
+    workday: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
-    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan/arbeitnow/himalayas/remoteok/jobicy/weworkremotely/workingnomads/landingjobs/recruitee/jobspresso/workable/hackernews/personio/breezy/freshremote 时追加聚合源。"""
+    """默认注册表：公司爬虫组，配置了 freehire/remotive/ashby/greenhouse/lever/smartrecruiters/meituan/arbeitnow/himalayas/remoteok/jobicy/weworkremotely/workingnomads/landingjobs/recruitee/jobspresso/workable/hackernews/personio/breezy/freshremote/workday 时追加聚合源。"""
     sources: List[JobSource] = [CompanyCrawlerSource(companies, root=root)]
     if freehire:
         sources.append(FreehireApiSource(freehire, root=root))
@@ -722,6 +757,8 @@ def default_sources(
         sources.append(BreezyJobSource(breezy, root=root))
     if freshremote:
         sources.append(FreshRemoteRolesJobSource(freshremote, root=root))
+    if workday:
+        sources.append(WorkdayJobSource(workday, root=root))
     return sources
 
 
@@ -757,6 +794,7 @@ def all_sources(
     personio: Optional[Dict[str, Any]] = None,
     breezy: Optional[Dict[str, Any]] = None,
     freshremote: Optional[Dict[str, Any]] = None,
+    workday: Optional[Dict[str, Any]] = None,
 ) -> List[JobSource]:
     """默认注册表 + 用户注册的所有源。"""
     return default_sources(
@@ -767,5 +805,6 @@ def all_sources(
         jobicy=jobicy, weworkremotely=weworkremotely,
         workingnomads=workingnomads, landingjobs=landingjobs, recruitee=recruitee,
         jobspresso=jobspresso, workable=workable, hackernews=hackernews,
-        personio=personio, breezy=breezy, freshremote=freshremote, root=root
+        personio=personio, breezy=breezy, freshremote=freshremote,
+        workday=workday, root=root
     ) + list(_registered)
