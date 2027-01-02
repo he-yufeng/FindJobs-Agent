@@ -3,7 +3,7 @@
 """
 简历解析模块
 功能：
-1. 读取PDF文件
+1. 读取 PDF 或 DOCX 简历文件
 2. 提取文本内容
 3. 调用LLM提取结构化信息
 4. 调用技能标签打分功能
@@ -13,6 +13,8 @@ from __future__ import annotations
 import json
 import logging
 import re
+import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Set, Tuple
 
@@ -39,6 +41,71 @@ DEFAULT_LABELS_FILE = data_path("all_labels.csv")
 DEFAULT_API_KEY_FILE = ROOT_DIR / "API_key-openai.md"
 
 _TAG_SCORE_RE = re.compile(r"([^:：\s]+?)\s*[:：]\s*([1-5])(?=\s|$)")
+_MAX_DOCX_XML_BYTES = 20 * 1024 * 1024
+_DOCX_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+
+class ResumeParseError(ValueError):
+    """Raised when an uploaded resume is malformed or cannot be read."""
+
+
+def _docx_paragraph_text(paragraph) -> str:
+    parts = []
+
+    def walk(node):
+        for child in node:
+            if child.tag == _DOCX_W + "pPr":
+                continue
+            if child.tag == _DOCX_W + "t":
+                parts.append(child.text or "")
+            elif child.tag == _DOCX_W + "tab":
+                parts.append("\t")
+            elif child.tag in (_DOCX_W + "br", _DOCX_W + "cr"):
+                parts.append("\n")
+            elif child.tag in (_DOCX_W + "del", _DOCX_W + "moveFrom"):
+                continue
+            else:
+                walk(child)
+
+    walk(paragraph)
+    return "".join(parts).strip()
+
+
+def _docx_children(node, tag):
+    for child in node:
+        if child.tag == _DOCX_W + tag:
+            yield child
+        elif child.tag == _DOCX_W + "sdt":
+            content = child.find(_DOCX_W + "sdtContent")
+            if content is not None:
+                yield from _docx_children(content, tag)
+
+
+def _docx_container_lines(container) -> List[str]:
+    lines = []
+    for child in container:
+        if child.tag == _DOCX_W + "p":
+            text = _docx_paragraph_text(child)
+            if text:
+                lines.append(text)
+        elif child.tag == _DOCX_W + "tbl":
+            lines.extend(_docx_table_lines(child))
+        elif child.tag == _DOCX_W + "sdt":
+            content = child.find(_DOCX_W + "sdtContent")
+            if content is not None:
+                lines.extend(_docx_container_lines(content))
+    return lines
+
+
+def _docx_table_lines(table) -> List[str]:
+    lines = []
+    for row in _docx_children(table, "tr"):
+        cells = []
+        for cell in _docx_children(row, "tc"):
+            cells.append(" ".join(_docx_container_lines(cell)).strip())
+        if any(cells):
+            lines.append(" | ".join(cells).strip())
+    return lines
 
 
 class ResumeParser:
@@ -118,6 +185,35 @@ class ResumeParser:
         except Exception as e:
             logging.error(f"PDF文本提取失败: {e}")
             raise
+
+    def extract_text_from_docx(self, docx_path: str) -> str:
+        """按文档顺序提取 DOCX 的段落与表格文本。"""
+        try:
+            with zipfile.ZipFile(docx_path) as zf:
+                try:
+                    info = zf.getinfo("word/document.xml")
+                except KeyError as exc:
+                    raise ResumeParseError("DOCX is missing word/document.xml") from exc
+                with zf.open(info) as fh:
+                    raw = fh.read(_MAX_DOCX_XML_BYTES + 1)
+        except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
+            raise ResumeParseError("File is not a valid DOCX archive") from exc
+        if len(raw) > _MAX_DOCX_XML_BYTES:
+            raise ResumeParseError("DOCX document XML is too large to parse safely")
+        if b"<!DOCTYPE" in raw or b"<!ENTITY" in raw:
+            raise ResumeParseError(
+                "DOCX document XML must not contain a DOCTYPE or entity declaration"
+            )
+        try:
+            root = ET.fromstring(raw)
+        except ET.ParseError as exc:
+            raise ResumeParseError("DOCX document XML is malformed") from exc
+        body = root.find(_DOCX_W + "body")
+        lines = _docx_container_lines(body) if body is not None else []
+        text = "\n".join(lines).strip()
+        if not text:
+            raise ResumeParseError("DOCX contains no readable text")
+        return text
     
     def _call_llm(self, system_prompt: str, user_prompt: str) -> str:
         """调用统一LLM客户端"""
@@ -368,12 +464,20 @@ class ResumeParser:
         else:
             return "其他"
     
-    def parse_resume(self, pdf_path: str) -> Dict[str, Any]:
-        """解析简历的主方法"""
-        logging.info(f"开始解析简历: {pdf_path}")
+    def parse_resume(self, resume_path: str) -> Dict[str, Any]:
+        """解析简历的主方法（PDF 或 DOCX）"""
+        logging.info(f"开始解析简历: {resume_path}")
         
-        # 1. 提取PDF文本
-        resume_text = self.extract_text_from_pdf(pdf_path)
+        # 1. 按扩展名提取文本
+        suffix = Path(resume_path).suffix.lower()
+        if suffix == ".docx":
+            resume_text = self.extract_text_from_docx(resume_path)
+        elif suffix == ".pdf":
+            resume_text = self.extract_text_from_pdf(resume_path)
+        else:
+            raise ResumeParseError(
+                f"Unsupported resume format {suffix or '(none)'}; expected .pdf or .docx"
+            )
         logging.info(f"提取文本长度: {len(resume_text)} 字符")
         
         # 2. 提取结构化信息

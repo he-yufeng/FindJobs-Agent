@@ -111,14 +111,14 @@ export default function ResumePage({ resume, skills, onResumeChange, onSkillsCha
           <div className="max-w-2xl mx-auto">
             <div className="text-center mb-8">
               <h1 className="text-3xl font-bold text-gray-900 mb-2">上传简历</h1>
-              <p className="text-gray-600">支持 PDF 格式，系统将自动提取并分析您的简历信息</p>
+              <p className="text-gray-600">支持 PDF、Word（.docx）格式，系统将自动提取并分析您的简历信息</p>
             </div>
 
             <div className="bg-white rounded-xl shadow-sm border-2 border-dashed border-gray-300 hover:border-blue-400 transition-colors">
               <label className="block cursor-pointer">
                 <input
                   type="file"
-                  accept=".pdf"
+                  accept=".pdf,.docx"
                   onChange={handleFileUpload}
                   disabled={uploading}
                   className="hidden"
@@ -140,7 +140,7 @@ export default function ResumePage({ resume, skills, onResumeChange, onSkillsCha
                     <>
                       <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                       <p className="text-gray-700 font-medium mb-1">点击上传或拖拽文件至此</p>
-                      <p className="text-gray-500 text-sm">仅支持 PDF 格式，文件大小不超过 10MB</p>
+                      <p className="text-gray-500 text-sm">仅支持 PDF、DOCX 格式，文件大小不超过 10MB</p>
                     </>
                   )}
                 </div>
