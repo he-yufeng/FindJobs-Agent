@@ -4,7 +4,7 @@
 
 后端服务 `findjobs.api_server`（Flask）提供：
 
-1. **简历解析**：上传 PDF 简历，自动提取信息并进行技能评分
+1. **简历解析**：上传 PDF 或 DOCX 简历，自动提取信息并进行技能评分
 2. **岗位匹配**：根据简历技能自动匹配最适合的岗位
 3. **智能面试（3 阶段）**：开场白（Greeting）→ 5 轮问答（Q&A，自动评分）→ 总结（Summary）
 4. **投递看板**：跟踪每个岗位的投递状态
@@ -23,9 +23,9 @@ python -m findjobs.api_server
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
 | GET | `/api/health` | 健康检查：`status`、`demo`、`mode`、`database` |
-| POST | `/api/resume/upload` | 上传 PDF 简历（`multipart/form-data`，字段 `file`），返回解析结果与技能评分 |
+| POST | `/api/resume/upload` | 上传 PDF 或 DOCX 简历（`multipart/form-data`，字段 `file`），返回解析结果与技能评分 |
 | GET | `/api/resume/<resume_id>` | 简历详情 |
-| GET | `/api/resume/file/<file_id>` | 取回原 PDF 文件 |
+| GET | `/api/resume/file/<file_id>` | 取回原 PDF 或 DOCX 文件 |
 | GET | `/api/jobs` | 岗位列表（来自当前模式数据库；Demo 模式空库自动播种示例岗位），支持筛选与分页参数，见下文 |
 | POST | `/api/jobs/match` | 岗位匹配，请求体 `{"resume_id": "..."}`，返回按匹配度排序的 `matches` |
 | POST | `/api/interview/start` | 开场白，可选 `{"resume_id": "...", "job_id": "..."}`，返回 `session_id` |
@@ -118,8 +118,8 @@ ModelScope / Docker 部署参考 `config/ms_deploy.example.json`，根目录的 
 
 ## 注意事项
 
-1. PDF 解析使用 `pypdf`。
-2. 上传的 PDF 限制 10MB，文件保存在 `uploads/`。
+1. PDF 解析使用 `pypdf`，DOCX 按 `word/document.xml` 的段落与表格顺序提取文本。
+2. 上传的 PDF 或 DOCX 限制 10MB，文件保存在 `uploads/`。
 3. Demo 模式下所有 LLM 调用走离线桩 `findjobs/demo_llm.py`，不消耗任何 key。
 
 ## 故障排除
@@ -131,5 +131,5 @@ ModelScope / Docker 部署参考 `config/ms_deploy.example.json`，根目录的 
 - 核查 key 是否有效（环境变量或 `API_key-openai.md`）
 - 核查代理/防火墙设置，保证能访问对应的 LLM 端点
 
-### PDF 解析失败
-- 确认 PDF 未加密且内容可复制
+### 简历解析失败
+- 确认 PDF 未加密且内容可复制，DOCX 不是损坏的压缩包且包含可读文本

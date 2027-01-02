@@ -23,7 +23,7 @@ from werkzeug.utils import secure_filename
 
 from . import storage
 from .demo_data import seed_demo_data
-from .resume_parser import ResumeParser
+from .resume_parser import ResumeParseError, ResumeParser
 from .job_matcher import JobMatcher
 from .interview_agent import InterviewAgent
 from .runtime import data_path, demo_mode_on, resolve_db_path
@@ -43,7 +43,7 @@ CORS(app)  # 允许跨域请求
 ROOT_DIR = Path(__file__).resolve().parent.parent
 UPLOAD_FOLDER = ROOT_DIR / 'uploads'
 UPLOAD_FOLDER.mkdir(exist_ok=True)
-ALLOWED_EXTENSIONS = {'pdf'}
+ALLOWED_EXTENSIONS = {'pdf', 'docx'}
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
 
 app.config['UPLOAD_FOLDER'] = str(UPLOAD_FOLDER)
@@ -101,8 +101,25 @@ def _is_safe_file_id(file_id: str) -> bool:
     return bool(file_id) and _VALID_FILE_ID_RE.match(file_id) is not None
 
 
+_RESUME_MIME_TYPES = {
+    'pdf': 'application/pdf',
+    'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+}
+
+
 def allowed_file(filename: str) -> bool:
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+def _safe_upload_name(filename: str) -> str:
+    """Sanitize the stored filename without losing the resume extension."""
+    suffix = Path(filename).suffix.lower()
+    safe = secure_filename(filename)
+    if not safe:
+        return f"resume{suffix}"
+    if suffix and not safe.lower().endswith(suffix):
+        return f"{safe}{suffix}"
+    return safe
 
 
 @app.route('/api/health', methods=['GET'])
@@ -130,10 +147,10 @@ def upload_resume():
             return jsonify({'error': 'No file selected'}), 400
         
         if not allowed_file(file.filename):
-            return jsonify({'error': 'Only PDF files are allowed'}), 400
+            return jsonify({'error': 'Only PDF and DOCX files are allowed'}), 400
         
         # 保存文件
-        filename = secure_filename(file.filename)
+        filename = _safe_upload_name(file.filename)
         file_id = str(uuid.uuid4())
         file_path = UPLOAD_FOLDER / f"{file_id}_{filename}"
         file.save(str(file_path))
@@ -141,7 +158,11 @@ def upload_resume():
         logging.info(f"开始解析简历: {file_path}")
         
         # 解析简历
-        result = resume_parser.parse_resume(str(file_path))
+        try:
+            result = resume_parser.parse_resume(str(file_path))
+        except ResumeParseError as e:
+            file_path.unlink(missing_ok=True)
+            return jsonify({'error': str(e)}), 400
         
         # 持久化到 jobs.db
         resume_data = {
@@ -185,7 +206,9 @@ def get_resume_file(file_id: str):
         # 查找文件
         for file_path in UPLOAD_FOLDER.glob(f"{file_id}_*"):
             if file_path.is_file():
-                return send_file(str(file_path), mimetype='application/pdf')
+                ext = file_path.suffix.lower().lstrip('.')
+                mimetype = _RESUME_MIME_TYPES.get(ext, 'application/pdf')
+                return send_file(str(file_path), mimetype=mimetype)
         return jsonify({'error': 'File not found'}), 404
     except Exception as e:
         logging.error(f"获取文件失败: {e}")

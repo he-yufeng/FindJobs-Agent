@@ -47,7 +47,7 @@ cd FrontEnd && npm install && npm run dev   # 前端 :5173
 
 - **智能岗位爬虫** — 从腾讯、网易、字节跳动、Amazon 等抓取岗位，支持 API 与 Selenium 双模式，自动清洗和标准化。
 - **LLM 智能分析** — 自动提取学历/专业要求，给技能标签打重要性分（1-5），并按岗位族谱分类。
-- **简历解析与匹配** — 解析 PDF/Word 简历、给技能打分，算出不区分大小写的岗位-简历匹配度。
+- **简历解析与匹配** — 解析 PDF 与 Word（.docx）简历、给技能打分，算出不区分大小写的岗位-简历匹配度。
 - **技能缺口与匹配明细**：`/api/jobs/match` 除每个岗位的 `matched_skills` 和 `missing_skills` 外，还会返回按缺口出现频次排序的 `top_skill_gaps`（最多 10 项）。岗位页用绿色标出已匹配技能、黄色标出待补齐技能，每张卡片显示已匹配和待补齐数量，并在列表上方汇总当前岗位里最常出现的技能缺口，方便求职者优先补齐。
 - **投递跟进看板**：持久保存每个岗位的状态和备注，还可记录 `YYYY-MM-DD` 格式的下次跟进日期。看板会标出已逾期和今天到期的岗位，也能按这两类筛选，不依赖外部通知服务。每次状态、备注或跟进日期实际变化都会追加一条带时间的状态历史，点击每行的历史按钮可以查看从收藏到当前状态的完整时间线；旧数据库里已有的投递记录会在首次打开时补上一条基线记录。`GET /api/applications/summary` 额外给出看板汇总：各状态数量、已逾期/今天/未来七天/未安排的跟进分布，以及最近七天的状态变更条数，方便一眼回顾整个投递漏斗。`GET /api/applications/export.csv` 把同一份看板导出为带 BOM 的 UTF-8 CSV（含岗位标题、公司、状态、备注、跟进日期和最后更新时间），表格软件可直接打开；看板标题栏提供导出入口。`POST /api/applications/import.csv` 接收同一格式的 CSV（multipart `file` 或原始请求体），先校验全部行再写入，缺失的岗位标题和公司会一并恢复，未变化的行不写历史记录；遇到非法状态、日期、缺失或重复的 job_id 会整份拒绝并返回行号错误；看板标题栏提供导入入口。`GET /api/applications/calendar.ics` 把所有设置了下一次跟进日期的投递导出为全天 iCalendar 事件（描述中包含状态和备注），使用 CRLF 换行并遵循 RFC 5545 的转义与折行规则；看板标题栏也提供 `.ics` 下载入口。
 - **AI 模拟面试**：基于任意岗位 JD 生成针对性问题，多轮对话面试并实时反馈。会话保存在 SQLite 中；完成面试后会保存全部回答的平均分和最终反馈报告，历史记录直接显示平均分，API 重启后仍能恢复目标岗位上下文。面试页会列出当前岗位的历史记录，可查看已完成面试的完整对话、继续未结束的面试，并在进入反馈报告或提前结束时把会话标记为已完成。`GET /api/interview/<id>/report.md` 可下载 Markdown 面试报告，包含逐题评分、点评、亮点、改进建议和综合反馈；`GET /api/interview/<id>/report.json` 返回同一份已保存事实的结构化 JSON 附件。
@@ -146,9 +146,9 @@ findjobs --analyze-only --max-jobs 50                           # 仅分析（�
 | 接口 | 方法 | 说明 |
 |------|------|------|
 | `/api/health` | GET | 健康检查 |
-| `/api/resume/upload` | POST | 上传 PDF 简历，返回解析结果与技能评分 |
+| `/api/resume/upload` | POST | 上传 PDF 或 DOCX 简历，返回解析结果与技能评分 |
 | `/api/resume/<id>` | GET | 简历详情 |
-| `/api/resume/file/<id>` | GET | 取回原 PDF |
+| `/api/resume/file/<id>` | GET | 取回原 PDF 或 DOCX |
 | `/api/jobs` | GET | 岗位列表，`required_skills` 返回清洗并去重的技能名；支持 `q`、`company`、`location`、`skill`、`remote`、`limit`、`offset` 筛选和分页 |
 | `/api/jobs/match` | POST | 简历×岗位匹配：返回按匹配度排序的岗位及 `matched_skills`、`missing_skills`，并附按缺口频次排序的 `top_skill_gaps`（`{"resume_id": "..."}`） |
 | `/api/interview/start` | POST | 开始模拟面试，返回 `session_id` |
